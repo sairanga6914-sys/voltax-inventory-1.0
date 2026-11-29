@@ -161,6 +161,19 @@
     .chat-entry{display:flex;gap:8px;margin-top:12px}.chat-entry input{flex:1}.chat-entry button{width:auto;white-space:nowrap}
     #notesSheet td[contenteditable="true"]{user-select:text;-webkit-user-select:text;will-change:background}
     .notes-toolbar .btn{width:auto}
+
+    /* PAGE 9: SIMPLE NOTEPAD */
+    .notepad-toolbar { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+    .notepad-toolbar .btn { width:auto; }
+    .notepad-textarea {
+      display:block; width:100%; min-height:60vh; resize:vertical;
+      padding:18px; background:#ffffff !important; color:#111111 !important;
+      border:1px solid var(--border); border-radius:8px; line-height:1.6;
+      font-size:16px; font-family:Consolas, "Courier New", monospace;
+      white-space:pre-wrap;
+    }
+    .notepad-footnote { margin-top:10px; color:#92400e; font-size:.85rem; line-height:1.5; }
+
   </style>
 </head>
 <body>
@@ -449,30 +462,20 @@
         </div>
       </div>
 
-      <!-- PAGE 9: NOTES SPREADSHEET -->
+      <!-- PAGE 9: NOTEPAD -->
       <div id="page9" class="page">
         <div class="section-header">
-          <h2>Notes Spreadsheet</h2>
-          <span class="notes-status" id="notesSaveStatus">Changes saved</span>
+          <h2>Notepad</h2>
+          <span class="notes-status" id="notesSaveStatus" aria-live="polite">Ready</span>
         </div>
-        <p class="notes-help">Type directly into cells like Excel. Add rows and columns whenever needed. You can copy and paste multiple cells from Excel.</p>
-        <div id="notesSheetTabs" class="notes-tabs"></div>
-        <div class="notes-toolbar">
-          <button class="btn btn-secondary" onclick="addNotesSheet()">＋ Add Sheet</button>
-          <button class="btn btn-secondary" onclick="renameNotesSheet()">Rename Sheet</button>
-          <button class="btn btn-secondary" onclick="addNotesRows(10)">＋ Add 10 Rows</button>
-          <button class="btn btn-secondary" onclick="addNotesColumns(1)">＋ Add Column</button>
-          <button class="btn btn-secondary" onclick="copyNotesSelection()">Copy</button>
-          <button class="btn btn-secondary" onclick="pasteNotesClipboard()">Paste</button>
-          <button class="btn btn-excel" onclick="exportNotesToExcel()">Export to Excel</button>
-          <button class="btn-del-all" onclick="clearNotesSheet()">Clear This Sheet</button>
+        <p class="notes-help">Write your notes here. Your notes are saved automatically in this browser on this device.</p>
+        <div class="notepad-toolbar">
+          <button type="button" class="btn btn-secondary" onclick="copyNotepadText()">Copy Notes</button>
+          <button type="button" class="btn btn-excel" onclick="downloadNotepadText()">Download Notes (.txt)</button>
+          <button type="button" class="btn-del-all" onclick="clearNotepad()">Clear Notes</button>
         </div>
-        <div class="notes-sheet-wrap">
-          <table id="notesSheet" aria-label="Editable notes spreadsheet">
-            <thead id="notesSheetHead"></thead>
-            <tbody id="notesSheetBody"></tbody>
-          </table>
-        </div>
+        <textarea id="notepadText" class="notepad-textarea" placeholder="Start typing your notes here..." spellcheck="false"></textarea>
+        <p class="notepad-footnote">Important: This app uses browser Local Storage. Do not clear browser cookies or site data for this website, and do not use Incognito mode, or your locally saved records may be lost.</p>
       </div>
 
     </div>
@@ -1623,6 +1626,106 @@
     function moveNotesCell(row,col,key){let r=row,c=col;if(key==='ArrowUp')r=Math.max(0,row-1);if(key==='ArrowDown'||key==='Enter')r=row+1;if(key==='ArrowLeft')c=Math.max(0,col-1);if(key==='ArrowRight'||key==='Tab')c=col+1;if(r>=notesGrid.length||c>=notesGrid[0].length)ensureNotesSize(r+1,c+1);renderNotesSheet();focusNotesCell(r,c,true);}
     function saveNotesSheet(){notesStorageSave();}
     function switchPage(pageId,btnElement){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(pageId).classList.add('active');if(btnElement)btnElement.classList.add('active');if(pageId==='page4')renderStockTable();if(pageId==='page7')renderDashboard();if(pageId==='page8')renderAlerts();if(pageId==='page9')loadNotesSheet();}
+
+
+    /* ============================================================
+       PAGE 9 UPDATE: NOTEPAD INSTEAD OF SPREADSHEET
+       Existing spreadsheet notes are converted to plain text once.
+       Notepad content is saved automatically in this browser.
+       ============================================================ */
+    function notepadStorageKey() {
+      return `inventory_management_${currentUser}_notepad_v1`;
+    }
+
+    function migrateOldNotesToText() {
+      if (!currentUser) return '';
+      const newKey = notepadStorageKey();
+      const alreadySaved = localStorage.getItem(newKey);
+      if (alreadySaved !== null) return alreadySaved;
+
+      let output = '';
+      try {
+        const old = JSON.parse(localStorage.getItem(`inventory_management_${currentUser}_notes_sheets_v2`) || 'null');
+        if (old && Array.isArray(old.sheets)) {
+          output = old.sheets.map((sheet, index) => {
+            const rows = Array.isArray(sheet.grid) ? sheet.grid : [];
+            const lines = rows.map(row => Array.isArray(row) ? row.map(value => String(value ?? '')).join('\t').trimEnd() : '');
+            return `--- ${sheet.name || `Sheet ${index + 1}`} ---\n${lines.join('\n')}`.trim();
+          }).filter(Boolean).join('\n\n');
+        } else {
+          const legacy = JSON.parse(localStorage.getItem(`inventory_management_${currentUser}_notes_sheet`) || 'null');
+          if (Array.isArray(legacy)) {
+            output = legacy.map(row => Array.isArray(row) ? row.map(value => String(value ?? '')).join('\t').trimEnd() : '').join('\n');
+          }
+        }
+      } catch (error) {
+        output = '';
+      }
+
+      if (output) localStorage.setItem(newKey, output);
+      return output;
+    }
+
+    function loadNotesSheet() {
+      const area = document.getElementById('notepadText');
+      if (!area || !currentUser) return;
+      area.value = migrateOldNotesToText();
+      const status = document.getElementById('notesSaveStatus');
+      if (status) status.textContent = 'Saved in this browser';
+    }
+
+    function saveNotepad() {
+      const area = document.getElementById('notepadText');
+      if (!area || !currentUser) return;
+      const status = document.getElementById('notesSaveStatus');
+      try {
+        localStorage.setItem(notepadStorageKey(), area.value);
+        if (status) status.textContent = 'All changes saved';
+      } catch (error) {
+        if (status) status.textContent = 'Storage full — download your notes';
+      }
+    }
+
+    function copyNotepadText() {
+      const area = document.getElementById('notepadText');
+      if (!area) return;
+      area.focus();
+      area.select();
+      try {
+        const copied = document.execCommand('copy');
+        if (copied) alert('Notes copied.');
+        else alert('Copy was not available. Please use Ctrl+C.');
+      } catch (error) {
+        alert('Please use Ctrl+C to copy your notes.');
+      }
+    }
+
+    function downloadNotepadText() {
+      const area = document.getElementById('notepadText');
+      if (!area) return;
+      const blob = new Blob([area.value], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `VOLTAX_Notes_${new Date().toISOString().slice(0,10)}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearNotepad() {
+      const area = document.getElementById('notepadText');
+      if (!area) return;
+      if (!confirm('Are you sure you want to clear all notes? This cannot be undone.')) return;
+      area.value = '';
+      saveNotepad();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const area = document.getElementById('notepadText');
+      if (area) area.addEventListener('input', saveNotepad);
+    });
 
   </script>
 </body>
