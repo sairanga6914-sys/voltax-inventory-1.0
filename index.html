@@ -151,16 +151,52 @@
     .bulk-invalid { color:#b91c1c !important; }
     .bulk-valid { color:#166534 !important; }
 
+    .local-auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#fff7ed}
+    .local-auth-card{width:100%;max-width:430px;background:#fff;border:1px solid #fed7aa;border-radius:14px;padding:28px;box-shadow:0 12px 32px rgba(124,45,18,.10)}
+    .local-auth-card h1{color:#f97316;text-align:center;margin-bottom:8px}.local-auth-card p{color:#57534e;text-align:center;margin-bottom:18px}
+    .local-auth-card .btn{margin-top:10px}.local-auth-link{background:none;border:0;color:#c2410c;text-decoration:underline;cursor:pointer;margin-top:14px}
+    .chat-wrap{background:#fff;border:1px solid #fed7aa;border-radius:10px;padding:16px;max-width:900px}
+    #inventoryChatLog{height: min(55vh,520px);overflow:auto;border:1px solid #e5e7eb;border-radius:8px;padding:12px;background:#fffaf5;display:flex;flex-direction:column;gap:10px}
+    .chat-msg{max-width:85%;padding:10px 13px;border-radius:12px;white-space:pre-wrap;line-height:1.45}.chat-msg.bot{background:#ffedd5;color:#431407;align-self:flex-start}.chat-msg.user{background:#f97316;color:#111;align-self:flex-end}
+    .chat-entry{display:flex;gap:8px;margin-top:12px}.chat-entry input{flex:1}.chat-entry button{width:auto;white-space:nowrap}
+    #notesSheet td[contenteditable="true"]{user-select:text;-webkit-user-select:text;will-change:background}
+    .notes-toolbar .btn{width:auto}
   </style>
 </head>
 <body>
+  <script>document.addEventListener("DOMContentLoaded",()=>document.querySelectorAll("input,textarea,select").forEach(el=>{el.setAttribute("autocomplete","off");el.setAttribute("autocorrect","off");el.setAttribute("autocapitalize","off");el.setAttribute("spellcheck","false");}));</script>
+
+  <div id="localAuthView" class="local-auth-screen">
+    <div class="local-auth-card">
+      <h1>VOLTAX</h1><p id="localAuthSubtitle">Create your local username and password</p>
+      <div id="localSetupFields">
+        <div class="form-group"><label>Username</label><input autocomplete="off" spellcheck="false" id="setupUsername" type="text" placeholder="Create username" autocomplete="off"></div>
+        <div class="form-group"><label>Password</label><input autocomplete="off" spellcheck="false" id="setupPassword" type="password" placeholder="Create password" autocomplete="new-password"></div>
+        <div class="form-group"><label>Confirm Password</label><input autocomplete="off" spellcheck="false" id="setupPassword2" type="password" placeholder="Confirm password" autocomplete="new-password"></div>
+        <button class="btn" onclick="createLocalAccount()">Create Account</button>
+      </div>
+      <div id="localLoginFields" style="display:none">
+        <div class="form-group"><label>Username</label><input autocomplete="off" spellcheck="false" id="loginUsername" type="text" placeholder="Enter username" autocomplete="off"></div>
+        <div class="form-group"><label>Password</label><input autocomplete="off" spellcheck="false" id="loginPassword" type="password" placeholder="Enter password" autocomplete="current-password"></div>
+        <button class="btn" onclick="loginLocalAccount()">Login</button>
+        <button class="local-auth-link" onclick="showLocalRecovery()">Forgot Password?</button>
+      </div>
+      <div id="localRecoveryFields" style="display:none">
+        <div class="form-group"><label>Username</label><input autocomplete="off" spellcheck="false" id="recoveryUsername" type="text" placeholder="Your username"></div>
+        <div class="form-group"><label>Recovery Code</label><input autocomplete="off" spellcheck="false" id="recoveryCodeInput" type="text" placeholder="Enter recovery code" autocomplete="off"></div>
+        <div class="form-group"><label>New Password</label><input autocomplete="off" spellcheck="false" id="recoveryNewPassword" type="password" placeholder="Create new password"></div>
+        <button class="btn" onclick="resetLocalPassword()">Reset Password</button>
+        <button class="local-auth-link" onclick="showLocalLogin()">Back to Login</button>
+      </div>
+    </div>
+  </div>
 
   <!-- APP DASHBOARD VIEW -->
   <div id="appView" style="display: none;">
     <header class="app-header">
       <div class="brand-title">VOLTAX</div>
       <div class="user-info">
-        <span id="currentUserDisplay">Local User</span>
+        <span id="currentUserDisplay">Local User</span><button class="btn btn-secondary" style="width:auto;padding:7px 12px" onclick="logoutLocalAccount()">Logout</button>
       </div>
     </header>
 
@@ -172,6 +208,7 @@
       <button class="tab-btn" onclick="switchPage('page5', this)">Page 5: Invoices</button>
       <button class="tab-btn" onclick="switchPage('page7', this)">Page 6: Dashboard</button>
       <button class="tab-btn" onclick="switchPage('page8', this)">Page 7: Alerts 🚨</button>
+      <button class="tab-btn" onclick="switchPage('page10', this)">Inventory Chatbot</button>
       <button class="tab-btn" onclick="switchPage('page9', this)">Notes</button>
     </nav>
 
@@ -203,7 +240,7 @@
           </div>
           <div class="bulk-actions">
             <button type="button" onclick="downloadExcelTemplate('inward')" class="btn btn-secondary">⬇️ Download Inward Template</button>
-            <input class="bulk-file" type="file" id="bulkInwardFile" accept=".xlsx,.xls,.csv">
+            <input autocomplete="off" spellcheck="false" class="bulk-file" type="file" id="bulkInwardFile" accept=".xlsx,.xls,.csv">
             <button type="button" onclick="previewBulkExcel('inward')" class="btn">📥 Upload & Preview</button>
           </div>
           <div id="bulkInwardStatus" class="bulk-status"></div>
@@ -253,7 +290,7 @@
           </div>
           <div class="bulk-actions">
             <button type="button" onclick="downloadExcelTemplate('consumption')" class="btn btn-secondary">⬇️ Download Consumption Template</button>
-            <input class="bulk-file" type="file" id="bulkConsumptionFile" accept=".xlsx,.xls,.csv">
+            <input autocomplete="off" spellcheck="false" class="bulk-file" type="file" id="bulkConsumptionFile" accept=".xlsx,.xls,.csv">
             <button type="button" onclick="previewBulkExcel('consumption')" class="btn">📥 Upload & Preview</button>
           </div>
           <div id="bulkConsumptionStatus" class="bulk-status"></div>
@@ -339,7 +376,7 @@
           </div>
           <div class="bulk-actions">
             <button type="button" onclick="downloadExcelTemplate('invoices')" class="btn btn-secondary">⬇️ Download Invoice Template</button>
-            <input class="bulk-file" type="file" id="bulkInvoiceFile" accept=".xlsx,.xls,.csv">
+            <input autocomplete="off" spellcheck="false" class="bulk-file" type="file" id="bulkInvoiceFile" accept=".xlsx,.xls,.csv">
             <button type="button" onclick="previewBulkExcel('invoices')" class="btn">📥 Upload & Preview</button>
           </div>
           <div id="bulkInvoicesStatus" class="bulk-status"></div>
@@ -402,6 +439,16 @@
         </div>
       </div>
 
+      <!-- PAGE 10: INVENTORY-ONLY CHATBOT -->
+      <div id="page10" class="page">
+        <div class="section-header"><h2>Inventory Chatbot</h2></div>
+        <p class="notes-help">Ask questions about your saved inventory: inward, consumption, stock, parts and quantities.</p>
+        <div class="chat-wrap">
+          <div id="inventoryChatLog"><div class="chat-msg bot">Hello! I can help with your VOLTAX inventory. Ask me about stock, inward, consumption or a part name.</div></div>
+          <div class="chat-entry"><input autocomplete="off" spellcheck="false" id="inventoryChatInput" type="text" placeholder="Ask an inventory question..." onkeydown="if(event.key==='Enter')sendInventoryChat()"><button class="btn" onclick="sendInventoryChat()">Send</button></div>
+        </div>
+      </div>
+
       <!-- PAGE 9: NOTES SPREADSHEET -->
       <div id="page9" class="page">
         <div class="section-header">
@@ -411,34 +458,15 @@
         <p class="notes-help">Type directly into cells like Excel. Add rows and columns whenever needed. You can copy and paste multiple cells from Excel.</p>
         <div id="notesSheetTabs" class="notes-tabs"></div>
         <div class="notes-toolbar">
-          <button class="btn btn-secondary" style="width:auto" onclick="addNotesSheet()">＋ Add Sheet</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="renameNotesSheet()">Rename Sheet</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="addNotesRows(10)">＋ Add 10 Rows</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="addNotesColumns(1)">＋ Add 1 Column</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="addNotesColumns(5)">＋ Add 5 Columns</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="setNotesAlignment('left')">Align Left</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="setNotesAlignment('center')">Center</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="setNotesAlignment('right')">Align Right</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="toggleNotesBold()"><b>B</b> Bold</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="copyNotesSelection()">Copy Cell</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="copyNotesSheet()">Copy Sheet</button>
-          <button class="btn btn-excel" style="width:auto" onclick="exportNotesToExcel()">📊 Export to Excel</button>
+          <button class="btn btn-secondary" onclick="addNotesSheet()">＋ Add Sheet</button>
+          <button class="btn btn-secondary" onclick="renameNotesSheet()">Rename Sheet</button>
+          <button class="btn btn-secondary" onclick="addNotesRows(10)">＋ Add 10 Rows</button>
+          <button class="btn btn-secondary" onclick="addNotesColumns(1)">＋ Add Column</button>
+          <button class="btn btn-secondary" onclick="copyNotesSelection()">Copy</button>
+          <button class="btn btn-secondary" onclick="pasteNotesClipboard()">Paste</button>
+          <button class="btn btn-excel" onclick="exportNotesToExcel()">Export to Excel</button>
           <button class="btn-del-all" onclick="clearNotesSheet()">Clear This Sheet</button>
         </div>
-        <div class="notes-toolbar" style="background:#fff7ed;padding:10px;border:1px solid #fed7aa;border-radius:8px">
-          <label for="notesFormulaBar" style="margin:0;color:#111">Formula / Cell Value</label>
-          <input id="notesFormulaBar" type="text" placeholder="Select a cell or enter a formula such as =SUM(A1:A5)" style="max-width:620px" onkeydown="if(event.key==='Enter') applyNotesFormulaBar()">
-          <button class="btn btn-secondary" style="width:auto" onclick="applyNotesFormulaBar()">Apply</button>
-        </div>
-        <div class="notes-toolbar" style="background:#fff7ed;padding:10px;border:1px solid #fed7aa;border-radius:8px">
-          <strong style="color:#111">Pivot Summary</strong>
-          <label for="pivotRowField" style="margin:0;color:#111">Group by</label><select id="pivotRowField" style="width:auto;max-width:140px"></select>
-          <label for="pivotValueField" style="margin:0;color:#111">Values</label><select id="pivotValueField" style="width:auto;max-width:140px"></select>
-          <select id="pivotOperation" style="width:auto"><option value="sum">Sum</option><option value="count">Count</option><option value="average">Average</option></select>
-          <button class="btn btn-secondary" style="width:auto" onclick="createNotesPivot()">Create Pivot</button>
-          <button class="btn btn-secondary" style="width:auto" onclick="copyNotesPivot()">Copy Pivot</button>
-        </div>
-        <div id="notesPivotResult" class="table-container" style="display:none;padding:10px;background:#fff;color:#111"></div>
         <div class="notes-sheet-wrap">
           <table id="notesSheet" aria-label="Editable notes spreadsheet">
             <thead id="notesSheetHead"></thead>
@@ -1530,9 +1558,72 @@
       XLSX.writeFile(workbook,`VOLTAX_Notes_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
 
+
+    /* VOLTAX LOCAL USERNAME SECURITY - no email or cloud service */
+    const LOCAL_ACCOUNT_KEY='voltax_local_account_v1';
+    async function localHash(value){
+      const data=new TextEncoder().encode(String(value));
+      if(window.crypto && crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+      let h=2166136261;for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return 'fallback-'+(h>>>0).toString(16);
+    }
+    function localRecoveryCode(){const a=new Uint8Array(12);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);return Array.from(a).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{1,4}/g).join('-');}
+    function showLocalLogin(){document.getElementById('localSetupFields').style.display='none';document.getElementById('localRecoveryFields').style.display='none';document.getElementById('localLoginFields').style.display='block';document.getElementById('localAuthSubtitle').textContent='Login to your local VOLTAX account';}
+    function showLocalRecovery(){document.getElementById('localSetupFields').style.display='none';document.getElementById('localLoginFields').style.display='none';document.getElementById('localRecoveryFields').style.display='block';document.getElementById('localAuthSubtitle').textContent='Use your recovery code to reset password';}
+    async function createLocalAccount(){
+      const username=document.getElementById('setupUsername').value.trim();const pass=document.getElementById('setupPassword').value;const pass2=document.getElementById('setupPassword2').value;
+      if(!/^[a-zA-Z0-9._-]{3,30}$/.test(username)){alert('Username must be 3-30 characters. Use letters, numbers, dot, dash or underscore.');return;}
+      if(pass.length<6){alert('Password must contain at least 6 characters.');return;}if(pass!==pass2){alert('Passwords do not match.');return;}
+      if(localStorage.getItem(LOCAL_ACCOUNT_KEY)){alert('A local account already exists. Please login.');showLocalLogin();return;}
+      const recovery=localRecoveryCode();const account={username,passwordHash:await localHash(pass),recoveryHash:await localHash(recovery)};localStorage.setItem(LOCAL_ACCOUNT_KEY,JSON.stringify(account));
+      const oldPrefix='inventory_management_local_',newPrefix=`inventory_management_${username}_`;
+      Object.keys(localStorage).filter(k=>k.startsWith(oldPrefix)).forEach(k=>{const target=newPrefix+k.slice(oldPrefix.length);if(localStorage.getItem(target)===null)localStorage.setItem(target,localStorage.getItem(k));});
+      alert('Account created. IMPORTANT: Save this recovery code somewhere safe:\n\n'+recovery+'\n\nIt will be needed if you forget your password.');
+      currentUser=username;localStorage.setItem('inventory_management_active_user',username);openLocalApp();
+    }
+    async function loginLocalAccount(){const account=JSON.parse(localStorage.getItem(LOCAL_ACCOUNT_KEY)||'null');if(!account){alert('No account found. Refresh the page to create one.');return;}const u=document.getElementById('loginUsername').value.trim();const p=document.getElementById('loginPassword').value;if(u.toLowerCase()!==account.username.toLowerCase()||await localHash(p)!==account.passwordHash){alert('Incorrect username or password.');return;}currentUser=account.username;localStorage.setItem('inventory_management_active_user',currentUser);openLocalApp();}
+    async function resetLocalPassword(){const account=JSON.parse(localStorage.getItem(LOCAL_ACCOUNT_KEY)||'null');if(!account){alert('No local account found.');return;}const u=document.getElementById('recoveryUsername').value.trim(),code=document.getElementById('recoveryCodeInput').value.trim().toUpperCase(),pass=document.getElementById('recoveryNewPassword').value;if(u.toLowerCase()!==account.username.toLowerCase()||await localHash(code)!==account.recoveryHash){alert('Username or recovery code is incorrect.');return;}if(pass.length<6){alert('New password must contain at least 6 characters.');return;}account.passwordHash=await localHash(pass);localStorage.setItem(LOCAL_ACCOUNT_KEY,JSON.stringify(account));alert('Password reset successfully. Please login.');showLocalLogin();}
+    function openLocalApp(){document.getElementById('localAuthView').style.display='none';document.getElementById('appView').style.display='block';document.getElementById('currentUserDisplay').textContent=currentUser;renderAllTables();loadNotesSheet();const today=new Date().toISOString().split('T')[0];['inDate','conDate','invDate'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});document.querySelectorAll('input,textarea,select').forEach(el=>{el.setAttribute('autocomplete','off');el.setAttribute('spellcheck','false');});}
+    function logoutLocalAccount(){if(html5QrcodeScanner){try{html5QrcodeScanner.clear();}catch(e){}}currentUser=null;document.getElementById('appView').style.display='none';document.getElementById('localAuthView').style.display='flex';showLocalLogin();document.getElementById('loginPassword').value='';}
+    window.onload=()=>{const account=localStorage.getItem(LOCAL_ACCOUNT_KEY);if(account){showLocalLogin();document.getElementById('localSetupFields').style.display='none';}else{document.getElementById('localSetupFields').style.display='block';document.getElementById('localLoginFields').style.display='none';document.getElementById('localRecoveryFields').style.display='none';}document.getElementById('appView').style.display='none';document.getElementById('localAuthView').style.display='flex';};
+
+    /* Inventory-only helper: reads existing local inventory records, never sends data online. */
+    function chatInventoryData(key){try{return JSON.parse(localStorage.getItem(`inventory_management_${currentUser}_${key}`)||'[]');}catch(e){return [];}}
+    function addInventoryChatMessage(text,who){const log=document.getElementById('inventoryChatLog');const div=document.createElement('div');div.className='chat-msg '+who;div.textContent=text;log.appendChild(div);log.scrollTop=log.scrollHeight;}
+    function sendInventoryChat(){const input=document.getElementById('inventoryChatInput');const q=(input.value||'').trim();if(!q)return;input.value='';addInventoryChatMessage(q,'user');const low=q.toLowerCase();let answer='I can help only with inventory topics. Ask about stock, inward, consumption, part names or quantities.';
+      const inward=chatInventoryData('inward'),cons=chatInventoryData('consumption');
+      if(/help|what can you do|hello|hi\b/.test(low))answer='I can answer questions about your saved inward, consumption and stock records. Try: “show inward total”, “consumption of brake shoe”, or “find throttle”.';
+      else if(/inward|received|receipt/.test(low)){const total=inward.reduce((n,x)=>n+(Number(x.qty)||0),0);answer=`Saved inward entries: ${inward.length}\nTotal inward quantity: ${total}`;}
+      else if(/consumption|used|issued/.test(low)){const term=low.replace(/(show|total|consumption|used|issued|quantity|qty|for|of|the|how much)/g,'').trim();const found=term?cons.filter(x=>`${x.model||''} ${x.part||''}`.toLowerCase().includes(term)):cons;const total=found.reduce((n,x)=>n+(Number(x.qty)||0),0);answer=`Matching consumption entries: ${found.length}\nTotal consumption quantity: ${total}`+(found.length?'\n'+found.slice(0,10).map(x=>`${x.model||''} | ${x.part||''} | Qty: ${x.qty}`).join('\n'):'');}
+      else if(/stock|balance|available/.test(low)){const rows=cons;const map={};inward.forEach(x=>{const k=`${x.model||''} | ${x.part||''}`;map[k]=(map[k]||0)+(Number(x.qty)||0);});rows.forEach(x=>{const k=`${x.model||''} | ${x.part||''}`;map[k]=(map[k]||0)-(Number(x.qty)||0);});const out=Object.entries(map).filter(([k,v])=>k.toLowerCase().includes(low.replace(/stock|balance|available|show|find|what is|how much/g,'').trim())||!low.match(/brake|throttle|motor|controller|tyre|tire|panel|lever/)).slice(0,20);answer=out.length?out.map(([k,v])=>`${k}: ${v}`).join('\n'):'No matching saved stock records found.';}
+      else {const term=low.replace(/(find|show|search|quantity|qty|for|of|what is|how much|in stock|stock)/g,'').trim();const matches=[...inward.map(x=>({...x,_type:'Inward'})),...cons.map(x=>({...x,_type:'Consumption'}))].filter(x=>`${x.model||''} ${x.part||''}`.toLowerCase().includes(term));if(matches.length)answer=matches.slice(0,12).map(x=>`${x._type}: ${x.model||''} | ${x.part||''} | Qty: ${x.qty??0}`).join('\n');else answer='I could not find a matching inventory record. Check the part name or ask about inward, consumption or stock.';}
+      setTimeout(()=>addInventoryChatMessage(answer,'bot'),80);
+    }
+
+    /* Lightweight Notes grid: direct typing, keyboard navigation, copy/paste and drag-fill. */
+    let notesDragStart=null,notesDragActive=false;
+    function renderNotesSheet(focusCell=null){
+      const head=document.getElementById('notesSheetHead'),body=document.getElementById('notesSheetBody');if(!head||!body)return;
+      const cols=Math.max(NOTES_INITIAL_COLS,...notesGrid.map(row=>row.length));head.innerHTML='<tr><th class="notes-corner"></th>'+Array.from({length:cols},(_,c)=>`<th>${notesColumnName(c)}</th>`).join('')+'</tr>';
+      body.innerHTML=notesGrid.map((row,r)=>{while(row.length<cols)row.push('');return `<tr><th class="notes-row-number">${r+1}</th>`+row.map((v,c)=>`<td contenteditable="true" spellcheck="false" data-row="${r}" data-col="${c}" class="${selectedNotesCell.r===r&&selectedNotesCell.c===c?'notes-selected':''}">${escapeNotesCell(v)}</td>`).join('')+'</tr>';}).join('');
+      renderNotesTabs();
+      body.querySelectorAll('td[contenteditable="true"]').forEach(cell=>{
+        cell.addEventListener('focus',()=>{selectedNotesCell={r:+cell.dataset.row,c:+cell.dataset.col};body.querySelectorAll('.notes-selected').forEach(x=>x.classList.remove('notes-selected'));cell.classList.add('notes-selected');});
+        cell.addEventListener('input',()=>{notesGrid[+cell.dataset.row][+cell.dataset.col]=cell.innerText;saveNotesSheet();});
+        cell.addEventListener('keydown',e=>{const r=+cell.dataset.row,c=+cell.dataset.col;if(e.key==='Enter'||e.key==='Tab'||(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&(!e.shiftKey)&&(e.key==='ArrowUp'||e.key==='ArrowDown'||cell.innerText.length===0))){e.preventDefault();moveNotesCell(r,c,e.key);}});
+        cell.addEventListener('paste',e=>{e.preventDefault();const raw=(e.clipboardData||window.clipboardData).getData('text');pasteNotesText(raw,+cell.dataset.row,+cell.dataset.col);});
+        cell.addEventListener('pointerdown',()=>{selectedNotesCell={r:+cell.dataset.row,c:+cell.dataset.col};notesDragStart={r:+cell.dataset.row,c:+cell.dataset.col};notesDragActive=true;});
+        cell.addEventListener('pointerenter',()=>{if(notesDragActive&&notesDragStart){selectedNotesCell={r:+cell.dataset.row,c:+cell.dataset.col};cell.classList.add('notes-selected');}});
+      });
+      if(focusCell)focusNotesCell(focusCell.r,focusCell.c,true);
+    }
+    document.addEventListener('pointerup',()=>{if(notesDragActive&&notesDragStart){const end=selectedNotesCell,start=notesDragStart;if(end.r!==start.r||end.c!==start.c){const value=notesGrid[start.r]?.[start.c]??'';const r1=Math.min(start.r,end.r),r2=Math.max(start.r,end.r),c1=Math.min(start.c,end.c),c2=Math.max(start.c,end.c);ensureNotesSize(r2+1,c2+1);for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)if(r!==start.r||c!==start.c)notesGrid[r][c]=value;renderNotesSheet({r:end.r,c:end.c});notesStorageSave();}}notesDragActive=false;notesDragStart=null;});
+    function pasteNotesText(raw,row,col){const matrix=String(raw).replace(/\r/g,'').replace(/\n$/,'').split('\n').map(line=>line.split('\t'));const width=Math.max(1,...matrix.map(x=>x.length));ensureNotesSize(row+matrix.length,col+width);matrix.forEach((line,ri)=>line.forEach((v,ci)=>notesGrid[row+ri][col+ci]=v));notesSheets[activeNotesSheet].grid=notesGrid;renderNotesSheet({r:row,c:col});notesStorageSave();}
+    async function copyNotesSelection(){const value=notesGrid[selectedNotesCell.r]?.[selectedNotesCell.c]??'';try{await navigator.clipboard.writeText(value);}catch(e){const ta=document.createElement('textarea');ta.value=value;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}}
+    async function pasteNotesClipboard(){try{const value=await navigator.clipboard.readText();pasteNotesText(value,selectedNotesCell.r,selectedNotesCell.c);}catch(e){alert('Clipboard access is blocked. Click a cell and press Ctrl+V instead.');}}
+    function moveNotesCell(row,col,key){let r=row,c=col;if(key==='ArrowUp')r=Math.max(0,row-1);if(key==='ArrowDown'||key==='Enter')r=row+1;if(key==='ArrowLeft')c=Math.max(0,col-1);if(key==='ArrowRight'||key==='Tab')c=col+1;if(r>=notesGrid.length||c>=notesGrid[0].length)ensureNotesSize(r+1,c+1);renderNotesSheet();focusNotesCell(r,c,true);}
+    function saveNotesSheet(){notesStorageSave();}
+    function switchPage(pageId,btnElement){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(pageId).classList.add('active');if(btnElement)btnElement.classList.add('active');if(pageId==='page4')renderStockTable();if(pageId==='page7')renderDashboard();if(pageId==='page8')renderAlerts();if(pageId==='page9')loadNotesSheet();}
+
   </script>
 </body>
-</html>
-
-      
-  
+</html>    
