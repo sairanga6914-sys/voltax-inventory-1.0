@@ -25,6 +25,8 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: var(--bg-color); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
 
+    #authView { display:none !important; }
+    #appView { display:block !important; }
     /* Glassmorphism Auth Container */
     .auth-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; flex-direction: column; }
     .auth-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 40px; width: 100%; max-width: 420px; box-shadow: 0 20px 25px -5px rgba(124, 45, 18, 0.10); }
@@ -137,6 +139,11 @@
     #notesSheet td[contenteditable="true"] { background:#ffffff; color:#111111; caret-color:#111111; outline:none; padding:7px 9px; white-space:pre-wrap; overflow-wrap:anywhere; min-width:145px; }
     #notesSheet td[contenteditable="true"]:focus { box-shadow:inset 0 0 0 2px #f97316; background:#fffaf5; color:#111111; }
     #notesSheet td[contenteditable="true"]::selection { background:#fed7aa; color:#111111; }
+    #notesFormulaBar { flex:1; min-width:220px; }
+    #notesSheet td[contenteditable="true"] { user-select:text; -webkit-user-select:text; }
+    #notesSheet td.notes-selected { outline:2px solid #f97316; outline-offset:-2px; }
+    #notesPivotResult table { width:auto; min-width:320px; background:#fff; color:#111; }
+    #notesPivotResult th,#notesPivotResult td { color:#111; border:1px solid #d1d5db; }
     /* Consistent readable orange-and-white interface */
     input, select, textarea { background-color:#ffffff !important; color:#111111 !important; }
     input::placeholder, textarea::placeholder { color:#666666 !important; }
@@ -148,72 +155,12 @@
 </head>
 <body>
 
-  <!-- AUTHENTICATION VIEW -->
-  <div id="authView" class="auth-container">
-
-    <!-- Simulated Email Alert Box -->
-    <div id="emailNotification" class="email-notification">
-      📩 <strong>Email Message Sent to:</strong> <span id="sentEmailAddr"></span><br>
-      <span style="font-size:0.8rem; color:var(--text-muted);">Subject: Reset Your Inventory Management Password</span><br><br>
-      Click the link to create your new password: <br>
-      <button onclick="openResetForm()" class="link-btn" style="font-size:0.9rem; font-weight:bold; margin-top:5px;">👉 Reset Password Now</button>
-    </div>
-
-    <div class="auth-card">
-      <h1 id="authTitle">Inventory Management</h1>
-      <p id="authSubtitle">Inventory Management System</p>
-
-      <!-- LOGIN / SIGNUP FORM -->
-      <form id="authForm" onsubmit="handleAuth(event)">
-        <div class="form-group">
-          <label>Email Address</label>
-          <input type="email" id="authEmail" required placeholder="user@company.com">
-        </div>
-        <div class="form-group" id="passwordGroup">
-          <label>Password</label>
-          <input type="password" id="authPassword" placeholder="••••••••">
-        </div>
-        <button type="submit" id="authSubmitBtn" class="btn">Login</button>
-      </form>
-
-      <!-- FORGOT PASSWORD REQUEST FORM -->
-      <form id="forgotForm" onsubmit="handleForgot(event)" style="display: none;">
-        <div class="form-group">
-          <label>Registered Email Address</label>
-          <input type="email" id="forgotEmail" required placeholder="user@company.com">
-        </div>
-        <button type="submit" class="btn">Send Password Reset Link</button>
-      </form>
-
-      <!-- CREATE NEW PASSWORD FORM -->
-      <form id="resetForm" onsubmit="handleResetPassword(event)" style="display: none;">
-        <div class="form-group">
-          <label>New Password</label>
-          <input type="password" id="newPassword" required placeholder="Enter new password">
-        </div>
-        <div class="form-group">
-          <label>Confirm New Password</label>
-          <input type="password" id="confirmPassword" required placeholder="Confirm new password">
-        </div>
-        <button type="submit" class="btn">Update Password & Login</button>
-      </form>
-
-      <br>
-      <div style="text-align: center; display: flex; flex-direction: column; gap: 10px;">
-        <button class="link-btn" onclick="toggleAuthMode()" id="authToggleBtn">Need an account? Sign Up</button>
-        <button class="link-btn" onclick="showForgotPassword()" id="forgotToggleBtn">Forgot Password?</button>
-        <button class="link-btn" onclick="showLogin()" id="backToLoginBtn" style="display: none;">Back to Login</button>
-      </div>
-    </div>
-  </div>
-
   <!-- APP DASHBOARD VIEW -->
   <div id="appView" style="display: none;">
     <header class="app-header">
       <div class="brand-title">VOLTAX</div>
       <div class="user-info">
-        <span id="currentUserDisplay">user@domain.com</span>
-        <button onclick="logout()" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Logout</button>
+        <span id="currentUserDisplay">Local User</span>
       </div>
     </header>
 
@@ -465,12 +412,33 @@
         <div id="notesSheetTabs" class="notes-tabs"></div>
         <div class="notes-toolbar">
           <button class="btn btn-secondary" style="width:auto" onclick="addNotesSheet()">＋ Add Sheet</button>
+          <button class="btn btn-secondary" style="width:auto" onclick="renameNotesSheet()">Rename Sheet</button>
           <button class="btn btn-secondary" style="width:auto" onclick="addNotesRows(10)">＋ Add 10 Rows</button>
           <button class="btn btn-secondary" style="width:auto" onclick="addNotesColumns(1)">＋ Add 1 Column</button>
           <button class="btn btn-secondary" style="width:auto" onclick="addNotesColumns(5)">＋ Add 5 Columns</button>
+          <button class="btn btn-secondary" style="width:auto" onclick="setNotesAlignment('left')">Align Left</button>
+          <button class="btn btn-secondary" style="width:auto" onclick="setNotesAlignment('center')">Center</button>
+          <button class="btn btn-secondary" style="width:auto" onclick="setNotesAlignment('right')">Align Right</button>
+          <button class="btn btn-secondary" style="width:auto" onclick="toggleNotesBold()"><b>B</b> Bold</button>
+          <button class="btn btn-secondary" style="width:auto" onclick="copyNotesSelection()">Copy Cell</button>
+          <button class="btn btn-secondary" style="width:auto" onclick="copyNotesSheet()">Copy Sheet</button>
           <button class="btn btn-excel" style="width:auto" onclick="exportNotesToExcel()">📊 Export to Excel</button>
           <button class="btn-del-all" onclick="clearNotesSheet()">Clear This Sheet</button>
         </div>
+        <div class="notes-toolbar" style="background:#fff7ed;padding:10px;border:1px solid #fed7aa;border-radius:8px">
+          <label for="notesFormulaBar" style="margin:0;color:#111">Formula / Cell Value</label>
+          <input id="notesFormulaBar" type="text" placeholder="Select a cell or enter a formula such as =SUM(A1:A5)" style="max-width:620px" onkeydown="if(event.key==='Enter') applyNotesFormulaBar()">
+          <button class="btn btn-secondary" style="width:auto" onclick="applyNotesFormulaBar()">Apply</button>
+        </div>
+        <div class="notes-toolbar" style="background:#fff7ed;padding:10px;border:1px solid #fed7aa;border-radius:8px">
+          <strong style="color:#111">Pivot Summary</strong>
+          <label for="pivotRowField" style="margin:0;color:#111">Group by</label><select id="pivotRowField" style="width:auto;max-width:140px"></select>
+          <label for="pivotValueField" style="margin:0;color:#111">Values</label><select id="pivotValueField" style="width:auto;max-width:140px"></select>
+          <select id="pivotOperation" style="width:auto"><option value="sum">Sum</option><option value="count">Count</option><option value="average">Average</option></select>
+          <button class="btn btn-secondary" style="width:auto" onclick="createNotesPivot()">Create Pivot</button>
+          <button class="btn btn-secondary" style="width:auto" onclick="copyNotesPivot()">Copy Pivot</button>
+        </div>
+        <div id="notesPivotResult" class="table-container" style="display:none;padding:10px;background:#fff;color:#111"></div>
         <div class="notes-sheet-wrap">
           <table id="notesSheet" aria-label="Editable notes spreadsheet">
             <thead id="notesSheetHead"></thead>
@@ -490,11 +458,21 @@
     let html5QrcodeScanner = null;
 
     window.onload = () => {
-      const savedUser = localStorage.getItem('inventory_management_active_user');
-      if (savedUser) {
-        currentUser = savedUser;
-        showApp();
+      // Email login removed: use this browser's local VOLTAX profile.
+      // Migrate the currently active email profile once so existing records remain available.
+      const previousUser = localStorage.getItem('inventory_management_active_user');
+      const localUser = 'local';
+      if (previousUser && previousUser !== localUser) {
+        const oldPrefix = `inventory_management_${previousUser}_`;
+        const newPrefix = `inventory_management_${localUser}_`;
+        Object.keys(localStorage).filter(k => k.startsWith(oldPrefix)).forEach(k => {
+          const target = newPrefix + k.slice(oldPrefix.length);
+          if (localStorage.getItem(target) === null) localStorage.setItem(target, localStorage.getItem(k));
+        });
       }
+      currentUser = localUser;
+      localStorage.setItem('inventory_management_active_user', localUser);
+      showApp();
       const today = new Date().toISOString().split('T')[0];
       ['inDate', 'conDate', 'invDate'].forEach(id => {
         if(document.getElementById(id)) document.getElementById(id).value = today;
@@ -620,7 +598,7 @@
     function showApp() {
       document.getElementById('authView').style.display = 'none';
       document.getElementById('appView').style.display = 'block';
-      document.getElementById('currentUserDisplay').innerText = currentUser;
+      document.getElementById('currentUserDisplay').innerText = 'Local User';
       renderAllTables();
       loadNotesSheet();
     }
@@ -1376,6 +1354,8 @@
     let notesSheets = [];
     let activeNotesSheet = 0;
     let notesGrid = [];
+    let selectedNotesCell = {r:0,c:0};
+    let notesPivotHTML = '';
 
     function notesStorageKey() { return `inventory_management_${currentUser}_notes_sheets_v2`; }
     function newNotesGrid(rows=NOTES_INITIAL_ROWS, cols=NOTES_INITIAL_COLS) {
@@ -1403,15 +1383,15 @@
       try {
         const raw = JSON.parse(localStorage.getItem(notesStorageKey()) || 'null');
         if (raw && Array.isArray(raw.sheets) && raw.sheets.length) {
-          notesSheets = raw.sheets.map((sheet,i) => ({name:sheet.name || `Sheet ${i+1}`, grid:Array.isArray(sheet.grid) ? sheet.grid.map(row => Array.isArray(row) ? row.map(v=>String(v??'')) : []) : newNotesGrid()}));
+          notesSheets = raw.sheets.map((sheet,i) => ({name:sheet.name || `Sheet ${i+1}`, grid:Array.isArray(sheet.grid) ? sheet.grid.map(row => Array.isArray(row) ? row.map(v=>String(v??'')) : []) : newNotesGrid(), formats:sheet.formats || {}}));
           activeNotesSheet = Math.min(Math.max(0, Number(raw.active)||0), notesSheets.length-1);
         } else {
           // Import the earlier single-sheet Notes data without losing existing notes.
           const legacy = JSON.parse(localStorage.getItem(`inventory_management_${currentUser}_notes_sheet`) || 'null');
           const grid = Array.isArray(legacy) && legacy.length ? legacy.map(row => Array.isArray(row) ? row.map(v=>String(v??'')) : []) : newNotesGrid();
-          notesSheets = [{name:'Sheet 1', grid}]; activeNotesSheet = 0;
+          notesSheets = [{name:'Sheet 1', grid, formats:{}}]; activeNotesSheet = 0;
         }
-      } catch (error) { notesSheets = [{name:'Sheet 1',grid:newNotesGrid()}]; activeNotesSheet = 0; }
+      } catch (error) { notesSheets = [{name:'Sheet 1',grid:newNotesGrid(),formats:{}}]; activeNotesSheet = 0; }
       notesGrid = notesSheets[activeNotesSheet].grid;
       ensureNotesSize(NOTES_INITIAL_ROWS, NOTES_INITIAL_COLS);
       renderNotesSheet();
@@ -1437,7 +1417,7 @@
     function addNotesSheet() {
       notesSheets[activeNotesSheet].grid = notesGrid;
       const number = notesSheets.length + 1;
-      notesSheets.push({name:`Sheet ${number}`,grid:newNotesGrid()});
+      notesSheets.push({name:`Sheet ${number}`,grid:newNotesGrid(),formats:{}});
       activeNotesSheet = notesSheets.length - 1; notesGrid = notesSheets[activeNotesSheet].grid;
       renderNotesSheet(); notesStorageSave();
     }
@@ -1470,13 +1450,21 @@
       head.innerHTML='<tr><th class="notes-corner"></th>'+Array.from({length:cols},(_,c)=>`<th>${notesColumnName(c)}</th>`).join('')+'</tr>';
       body.innerHTML=notesGrid.map((row,r)=>{
         while(row.length<cols) row.push('');
-        return `<tr><th class="notes-row-number">${r+1}</th>`+row.map((value,c)=>`<td contenteditable="true" spellcheck="false" data-row="${r}" data-col="${c}">${escapeNotesCell(value)}</td>`).join('')+'</tr>';
+        return `<tr><th class="notes-row-number">${r+1}</th>`+row.map((value,c)=>{const fmt=(notesSheets[activeNotesSheet].formats||{})[`${r},${c}`]||{};const shown=String(value).startsWith('=')?escapeNotesCell(String(evaluateNotesFormula(value))):escapeNotesCell(value);return `<td contenteditable="true" spellcheck="false" data-row="${r}" data-col="${c}" style="text-align:${fmt.align||'left'};font-weight:${fmt.bold?'700':'400'}" class="${selectedNotesCell.r===r&&selectedNotesCell.c===c?'notes-selected':''}" title="${String(value).startsWith('=')?escapeNotesCell(value):''}">${shown}</td>`;}).join('')+'</tr>';
       }).join('');
       renderNotesTabs();
+      populatePivotFields(cols);
       body.querySelectorAll('td[contenteditable="true"]').forEach(cell=>{
+        cell.addEventListener('focus',()=>{
+          selectedNotesCell={r:Number(cell.dataset.row),c:Number(cell.dataset.col)};
+          const bar=document.getElementById('notesFormulaBar'); if(bar) bar.value=notesGrid[selectedNotesCell.r][selectedNotesCell.c]||'';
+          body.querySelectorAll('.notes-selected').forEach(x=>x.classList.remove('notes-selected')); cell.classList.add('notes-selected');
+        });
+        cell.addEventListener('click',()=>{selectedNotesCell={r:Number(cell.dataset.row),c:Number(cell.dataset.col)};const bar=document.getElementById('notesFormulaBar');if(bar)bar.value=notesGrid[selectedNotesCell.r][selectedNotesCell.c]||'';});
         cell.addEventListener('input',event=>{
           const r=Number(cell.dataset.row),c=Number(cell.dataset.col);
           notesGrid[r][c]=cell.innerText; saveNotesSheet();
+          body.querySelectorAll('td[contenteditable="true"]').forEach(other=>{const rr=Number(other.dataset.row),cc=Number(other.dataset.col);const raw=notesGrid[rr]?.[cc]??'';if(String(raw).startsWith('=') && !(rr===r&&cc===c))other.textContent=evaluateNotesFormula(raw);});
           // Expand the worksheet at its edges without interrupting typing.
           if(r===notesGrid.length-1 || c===cols-1){
             const active={r,c}; ensureNotesSize(notesGrid.length+(r===notesGrid.length-1?10:0),cols+(c===cols-1?1:0));
@@ -1506,6 +1494,31 @@
       });
       if(focusCell) focusNotesCell(focusCell.r,focusCell.c,true);
     }
+    function notesCellNumber(ref) {
+      const m=String(ref).toUpperCase().match(/^([A-Z]+)([1-9]\d*)$/); if(!m)return 0;
+      let col=0; for(const ch of m[1]) col=col*26+ch.charCodeAt(0)-64;
+      const v=notesGrid[Number(m[2])-1]?.[col-1] ?? '';
+      return Number(String(v).startsWith('=')?evaluateNotesFormula(v):v)||0;
+    }
+    function evaluateNotesFormula(formula) {
+      try {
+        let expr=String(formula).slice(1).toUpperCase().trim();
+        const rangeValues=(range)=>{const [a,b]=range.split(':');const parse=x=>{const m=x.match(/^([A-Z]+)(\d+)$/);let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;return {r:+m[2]-1,c:c-1};};const A=parse(a),B=parse(b),vals=[];for(let r=Math.min(A.r,B.r);r<=Math.max(A.r,B.r);r++)for(let c=Math.min(A.c,B.c);c<=Math.max(A.c,B.c);c++){const v=notesGrid[r]?.[c]??'';const n=Number(String(v).startsWith('=')?evaluateNotesFormula(v):v);if(v!==''&&Number.isFinite(n))vals.push(n);}return vals;};
+        expr=expr.replace(/(SUM|AVERAGE|MIN|MAX|COUNT)\(([A-Z]+\d+:[A-Z]+\d+)\)/g,(_,fn,range)=>{const a=rangeValues(range);if(fn==='COUNT')return String(a.length);if(!a.length)return '0';if(fn==='SUM')return String(a.reduce((x,y)=>x+y,0));if(fn==='AVERAGE')return String(a.reduce((x,y)=>x+y,0)/a.length);if(fn==='MIN')return String(Math.min(...a));return String(Math.max(...a));});
+        expr=expr.replace(/([A-Z]+\d+)/g,(_,ref)=>String(notesCellNumber(ref)));
+        if(!/^[0-9+\-*/().,%\s]+$/.test(expr))return '#ERROR';
+        const result=Function('"use strict";return ('+expr+')')(); return Number.isFinite(result)?String(Number(result.toFixed(8))):'#ERROR';
+      } catch(e){return '#ERROR';}
+    }
+    function applyNotesFormulaBar(){const bar=document.getElementById('notesFormulaBar');if(!bar)return;const {r,c}=selectedNotesCell;ensureNotesSize(r+1,c+1);notesGrid[r][c]=bar.value;notesSheets[activeNotesSheet].grid=notesGrid;renderNotesSheet({r,c});notesStorageSave();}
+    function setNotesAlignment(align){const {r,c}=selectedNotesCell;const sheet=notesSheets[activeNotesSheet];sheet.formats=sheet.formats||{};sheet.formats[`${r},${c}`]=sheet.formats[`${r},${c}`]||{};sheet.formats[`${r},${c}`].align=align;renderNotesSheet({r,c});notesStorageSave();}
+    function toggleNotesBold(){const {r,c}=selectedNotesCell;const sheet=notesSheets[activeNotesSheet];sheet.formats=sheet.formats||{};sheet.formats[`${r},${c}`]=sheet.formats[`${r},${c}`]||{};sheet.formats[`${r},${c}`].bold=!sheet.formats[`${r},${c}`].bold;renderNotesSheet({r,c});notesStorageSave();}
+    async function copyNotesSelection(){const {r,c}=selectedNotesCell;const value=notesGrid[r]?.[c]??'';try{await navigator.clipboard.writeText(value);alert('Cell copied.');}catch(e){alert('Copy is blocked by this browser. Please use Ctrl+C after selecting the cell text.');}}
+    async function copyNotesSheet(){const text=notesGrid.map(row=>row.join('\t')).join('\n');try{await navigator.clipboard.writeText(text);alert('Sheet copied. You can paste it into Excel.');}catch(e){alert('Copy is blocked by this browser.');}}
+    function renameNotesSheet(){const sheet=notesSheets[activeNotesSheet];const name=prompt('Enter sheet name:',sheet.name);if(name&&name.trim()){sheet.name=name.trim();renderNotesTabs();notesStorageSave();}}
+    function populatePivotFields(cols){['pivotRowField','pivotValueField'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const previous=el.value;el.innerHTML=Array.from({length:cols},(_,i)=>`<option value="${i}">${notesColumnName(i)}</option>`).join('');if(previous!==''&&Number(previous)<cols)el.value=previous;});}
+    function createNotesPivot(){const groupCol=Number(document.getElementById('pivotRowField').value||0),valueCol=Number(document.getElementById('pivotValueField').value||0),op=document.getElementById('pivotOperation').value,groups={};notesGrid.forEach(row=>{const key=String(row[groupCol]??'').trim();if(!key)return;const n=Number(row[valueCol]);if(!groups[key])groups[key]={sum:0,count:0};if(Number.isFinite(n)&&String(row[valueCol]??'').trim()!==''){groups[key].sum+=n;groups[key].count++;}});const rows=Object.entries(groups).map(([k,v])=>[k,op==='count'?v.count:op==='average'?(v.count?v.sum/v.count:0):v.sum]);const label=op==='count'?'Count':op==='average'?'Average':'Sum';const html=`<h3 style="color:#111;margin-bottom:8px">Pivot Summary (${label})</h3><table><thead><tr><th>${notesColumnName(groupCol)} Group</th><th>${label} of ${notesColumnName(valueCol)}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeNotesCell(r[0])}</td><td>${Number(r[1].toFixed(4))}</td></tr>`).join('')}</tbody></table>`;const box=document.getElementById('notesPivotResult');box.innerHTML=html;box.style.display='block';notesPivotHTML=rows.map(r=>r.join('\t')).join('\n');}
+    async function copyNotesPivot(){if(!notesPivotHTML){alert('Create a pivot summary first.');return;}try{await navigator.clipboard.writeText(notesPivotHTML);alert('Pivot summary copied.');}catch(e){alert('Copy is blocked by this browser.');}}
     function saveNotesSheet(){ notesStorageSave(); }
     function addNotesRows(count){ const width=Math.max(NOTES_INITIAL_COLS,...notesGrid.map(row=>row.length)); for(let i=0;i<count;i++) notesGrid.push(Array(width).fill('')); renderNotesSheet(); saveNotesSheet(); }
     function addNotesColumns(count){ notesGrid.forEach(row=>{for(let i=0;i<count;i++)row.push('');}); renderNotesSheet(); saveNotesSheet(); }
@@ -1513,10 +1526,13 @@
     function exportNotesToExcel(){
       if(typeof XLSX==='undefined'){alert('Excel export is unavailable. Check your internet connection.');return;}
       const workbook=XLSX.utils.book_new();
-      notesSheets.forEach((sheet,i)=>{const ws=XLSX.utils.aoa_to_sheet(sheet.grid); let name=(sheet.name||`Sheet ${i+1}`).slice(0,31); if(workbook.SheetNames.includes(name)) name=`Sheet${i+1}`; XLSX.utils.book_append_sheet(workbook,ws,name);});
+      notesSheets.forEach((sheet,i)=>{const ws=XLSX.utils.aoa_to_sheet(sheet.grid); Object.entries(sheet.formats||{}).forEach(([key,fmt])=>{const [r,c]=key.split(',').map(Number);const addr=XLSX.utils.encode_cell({r,c});if(ws[addr])ws[addr].s={alignment:{horizontal:fmt.align||'left'},font:{bold:!!fmt.bold}};}); let name=(sheet.name||`Sheet ${i+1}`).slice(0,31); if(workbook.SheetNames.includes(name)) name=`Sheet${i+1}`; XLSX.utils.book_append_sheet(workbook,ws,name);});
       XLSX.writeFile(workbook,`VOLTAX_Notes_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
 
   </script>
 </body>
 </html>
+
+      
+  
