@@ -123,27 +123,10 @@
     .scan-result { margin-top: 20px; text-align: center; font-size: 1.1rem; color: var(--success); }
     .badge-alert { background: var(--danger); color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
 
-    /* VOLTAX NOTES - EXCEL STYLE */
-    .notes-toolbar { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin:14px 0; }
-    .notes-help { color:#333333; margin:8px 0 12px; font-size:.9rem; }
+    /* NOTES PAGE: CLEAN WHITE NOTEPAD (NO SPREADSHEET UI) */
+    .notes-help { color:#666666; margin:8px 0 12px; font-size:.9rem; }
     .notes-status { color:#166534; font-size:.85rem; margin-left:auto; }
-    .notes-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
-    .notes-tab { border:1px solid #f97316; background:#ffffff; color:#111111; border-radius:6px; padding:8px 13px; cursor:pointer; font-weight:600; }
-    .notes-tab.active { background:#f97316; color:#111111; }
-    .notes-sheet-wrap { width:100%; max-height:68vh; overflow:auto; background:#fff; border:1px solid #fed7aa; border-radius:8px; }
-    #notesSheet { border-collapse:collapse; table-layout:fixed; width:max-content; min-width:100%; }
-    #notesSheet th, #notesSheet td { border:1px solid #d1d5db; min-width:145px; height:36px; padding:0; font-size:14px; }
-    #notesSheet thead th { position:sticky; top:0; z-index:3; background:#ffedd5; color:#111111; text-align:center; height:36px; }
-    #notesSheet .notes-corner { position:sticky; left:0; z-index:4; min-width:48px; width:48px; background:#ffedd5; }
-    #notesSheet .notes-row-number { position:sticky; left:0; z-index:2; min-width:48px; width:48px; text-align:center; background:#fff7ed; color:#111111; font-weight:700; }
-    #notesSheet td[contenteditable="true"] { background:#ffffff; color:#111111; caret-color:#111111; outline:none; padding:7px 9px; white-space:pre-wrap; overflow-wrap:anywhere; min-width:145px; }
-    #notesSheet td[contenteditable="true"]:focus { box-shadow:inset 0 0 0 2px #f97316; background:#fffaf5; color:#111111; }
-    #notesSheet td[contenteditable="true"]::selection { background:#fed7aa; color:#111111; }
-    #notesFormulaBar { flex:1; min-width:220px; }
-    #notesSheet td[contenteditable="true"] { user-select:text; -webkit-user-select:text; }
-    #notesSheet td.notes-selected { outline:2px solid #f97316; outline-offset:-2px; }
-    #notesPivotResult table { width:auto; min-width:320px; background:#fff; color:#111; }
-    #notesPivotResult th,#notesPivotResult td { color:#111; border:1px solid #d1d5db; }
+
     /* Consistent readable orange-and-white interface */
     input, select, textarea { background-color:#ffffff !important; color:#111111 !important; }
     input::placeholder, textarea::placeholder { color:#666666 !important; }
@@ -159,20 +142,34 @@
     #inventoryChatLog{height: min(55vh,520px);overflow:auto;border:1px solid #e5e7eb;border-radius:8px;padding:12px;background:#fffaf5;display:flex;flex-direction:column;gap:10px}
     .chat-msg{max-width:85%;padding:10px 13px;border-radius:12px;white-space:pre-wrap;line-height:1.45}.chat-msg.bot{background:#ffedd5;color:#431407;align-self:flex-start}.chat-msg.user{background:#f97316;color:#111;align-self:flex-end}
     .chat-entry{display:flex;gap:8px;margin-top:12px}.chat-entry input{flex:1}.chat-entry button{width:auto;white-space:nowrap}
-    #notesSheet td[contenteditable="true"]{user-select:text;-webkit-user-select:text;will-change:background}
     .notes-toolbar .btn{width:auto}
 
-    /* PAGE 9: SIMPLE NOTEPAD */
+    /* PAGE 9: PLAIN WHITE NOTEPAD */
     .notepad-toolbar { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
     .notepad-toolbar .btn { width:auto; }
     .notepad-textarea {
-      display:block; width:100%; min-height:60vh; resize:vertical;
-      padding:18px; background:#ffffff !important; color:#111111 !important;
-      border:1px solid var(--border); border-radius:8px; line-height:1.6;
-      font-size:16px; font-family:Consolas, "Courier New", monospace;
+      display:block;
+      width:100%;
+      min-height:68vh;
+      resize:vertical;
+      padding:26px 30px;
+      background:#ffffff !important;
+      color:#222222 !important;
+      border:1px solid #e5e7eb;
+      border-radius:4px;
+      box-shadow:0 2px 10px rgba(0,0,0,.04);
+      line-height:1.8;
+      font-size:16px;
+      font-family:Arial, Helvetica, sans-serif;
       white-space:pre-wrap;
+      outline:none;
     }
-    .notepad-footnote { margin-top:10px; color:#92400e; font-size:.85rem; line-height:1.5; }
+    .notepad-textarea:focus {
+      background:#ffffff !important;
+      border-color:#d1d5db;
+      box-shadow:0 2px 12px rgba(0,0,0,.06);
+    }
+    .notepad-footnote { margin-top:10px; color:#666666; font-size:.85rem; line-height:1.5; }
 
   </style>
 </head>
@@ -465,10 +462,10 @@
       <!-- PAGE 9: NOTEPAD -->
       <div id="page9" class="page">
         <div class="section-header">
-          <h2>Notepad</h2>
+          <h2>Notes</h2>
           <span class="notes-status" id="notesSaveStatus" aria-live="polite">Ready</span>
         </div>
-        <p class="notes-help">Write your notes here. Your notes are saved automatically in this browser on this device.</p>
+        <p class="notes-help">Write important information here. Your notes are saved automatically in this browser on this device.</p>
         <div class="notepad-toolbar">
           <button type="button" class="btn btn-secondary" onclick="copyNotepadText()">Copy Notes</button>
           <button type="button" class="btn btn-excel" onclick="downloadNotepadText()">Download Notes (.txt)</button>
