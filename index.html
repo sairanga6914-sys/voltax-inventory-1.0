@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventory</title>
-  <!-- HTML5 QR Code Scanner Library -->
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -117,11 +115,6 @@
     .metric-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; }
     .metric-value { font-size: 1.6rem; font-weight: bold; color: var(--accent); }
 
-    /* Scanner */
-    #reader { width: 100%; max-width: 500px; margin: 0 auto; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
-    .scan-result { margin-top: 20px; text-align: center; font-size: 1.1rem; color: var(--success); }
-    .badge-alert { background: var(--danger); color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
-
     /* NOTES PAGE: CLEAN WHITE NOTEPAD (NO SPREADSHEET UI) */
     .notes-help { color:#666666; margin:8px 0 12px; font-size:.9rem; }
     .notes-status { color:#166534; font-size:.85rem; margin-left:auto; }
@@ -181,11 +174,10 @@
     <nav class="nav-tabs">
       <button class="tab-btn active" onclick="switchPage('page1', this)">Page 1: Inward</button>
       <button class="tab-btn" onclick="switchPage('page2', this)">Page 2: Consumption</button>
-      <button class="tab-btn" onclick="switchPage('page3', this)">Page 3: Scanner</button>
-      <button class="tab-btn" onclick="switchPage('page4', this)">Page 4: Stock</button>
-      <button class="tab-btn" onclick="switchPage('page5', this)">Page 5: Invoices</button>
-      <button class="tab-btn" onclick="switchPage('page7', this)">Page 6: Dashboard</button>
-      <button class="tab-btn" onclick="switchPage('page8', this)">Page 7: Alerts 🚨</button>
+      <button class="tab-btn" onclick="switchPage('page4', this)">Page 3: Stock</button>
+      <button class="tab-btn" onclick="switchPage('page5', this)">Page 4: Invoices</button>
+      <button class="tab-btn" onclick="switchPage('page7', this)">Page 5: Dashboard</button>
+      <button class="tab-btn" onclick="switchPage('page8', this)">Page 6: Alerts 🚨</button>
       <button class="tab-btn" onclick="switchPage('page10', this)">Inventory Chatbot</button>
       <button class="tab-btn" onclick="switchPage('page9', this)">Notes</button>
     </nav>
@@ -292,35 +284,25 @@
         </div>
       </div>
 
-      <!-- PAGE 3: SCANNER -->
-      <div id="page3" class="page">
-        <div class="section-header"><h2>QR Code & Barcode Scanner</h2><button onclick="exportTableToExcel('scanner')" class="btn btn-excel">📊 Export to Excel</button></div>
-        <div class="form-card" style="text-align: center;">
-          <h2>QR Code & Barcode Scanner</h2>
-          <p style="color: var(--text-muted); margin-bottom: 20px;">Using Back Camera for QR/Barcode Scanning</p>
-          <div id="reader"></div>
-          <div id="scanResult" class="scan-result"></div>
-          <button class="btn btn-secondary" onclick="startScanner()" style="margin-top: 15px; max-width: 200px;">Start Back Camera</button>
-        </div>
-      </div>
-
-      <!-- PAGE 4: CURRENT STOCK -->
+      <!-- PAGE 3: DATE-WISE STOCK -->
       <div id="page4" class="page">
         <div class="section-header">
-          <h2>Automated Real-Time Stock</h2>
+          <h2>Date-wise Stock</h2>
           <button onclick="exportTableToExcel('stock')" class="btn btn-excel">📊 Export to Excel</button>
+        </div>
+        <div class="form-card">
+          <div class="form-group" style="max-width:320px;margin-bottom:0">
+            <label for="stockDate">Select Stock Date</label>
+            <input type="date" id="stockDate" onchange="renderStockTable()">
+          </div>
+          <p class="notes-help">Closing stock for the selected date automatically carries forward as the next date's opening stock.</p>
         </div>
         <div class="table-container">
           <table>
-            <thead>
-              <tr>
-                <th>Model</th>
-                <th>Part Name</th>
-                <th>Total Inward</th>
-                <th>Total Consumed</th>
-                <th>Current Stock</th>
-              </tr>
-            </thead>
+            <thead><tr>
+              <th>Model</th><th>Part Name</th><th>Opening Stock</th>
+              <th>Consumption</th><th>Closing Stock</th>
+            </tr></thead>
             <tbody id="stockTableBody"></tbody>
           </table>
         </div>
@@ -451,7 +433,6 @@
     let isSignup = false;
     let currentUser = null;
     let resetTargetEmail = null;
-    let html5QrcodeScanner = null;
 
     window.onload = () => {
       // Email login removed: use this browser's local Inventory profile.
@@ -469,8 +450,8 @@
       currentUser = localUser;
       localStorage.setItem('inventory_management_active_user', localUser);
       showApp();
-      const today = new Date().toISOString().split('T')[0];
-      ['inDate', 'conDate', 'invDate'].forEach(id => {
+      const today = localDateString();
+      ['inDate', 'conDate', 'invDate', 'stockDate'].forEach(id => {
         if(document.getElementById(id)) document.getElementById(id).value = today;
       });
     };
@@ -587,7 +568,6 @@
       currentUser = null;
       document.getElementById('appView').style.display = 'none';
       showLogin();
-      if(html5QrcodeScanner) html5QrcodeScanner.clear();
     }
 
     function showApp() {
@@ -654,7 +634,7 @@
     }
 
     function exportTableToExcel(type) {
-      const date = new Date().toISOString().split('T')[0];
+      const date = localDateString();
       let rows = [];
       let filename = `Inventory_Management_${type}_${date}.xlsx`;
 
@@ -677,24 +657,12 @@
         data.forEach(r => rows.push([r.date, r.invNum, r.vendor, r.model, r.part, r.qty, r.location || '']));
         downloadXLSX(rows, filename, 'Invoices');
       } else if (type === 'stock') {
-        const inwards = getUserData('inward');
-        const consumptions = getUserData('consumption');
-        const stockMap = {};
-        inwards.forEach(i => {
-          const key = `${i.model.toLowerCase()}__${i.part.toLowerCase()}`;
-          if (!stockMap[key]) stockMap[key] = { model: i.model, part: i.part, inward: 0, consumed: 0 };
-          stockMap[key].inward += i.qty;
-        });
-        consumptions.forEach(c => {
-          const key = `${c.model.toLowerCase()}__${c.part.toLowerCase()}`;
-          if (!stockMap[key]) stockMap[key] = { model: c.model, part: c.part, inward: 0, consumed: 0 };
-          stockMap[key].consumed += c.qty;
-        });
-        const stockItems = Object.values(stockMap);
-        if (!stockItems.length) { alert('No stock data to export.'); return; }
-        rows = [['Model','Part Name','Total Inward','Total Consumed','Current Stock']];
-        stockItems.forEach(r => rows.push([r.model, r.part, r.inward, r.consumed, r.inward - r.consumed]));
-        downloadXLSX(rows, filename, 'Current Stock');
+        const selectedDate = document.getElementById('stockDate')?.value || localDateString();
+        const stockItems = calculateStockForDate(selectedDate);
+        if (!stockItems.length) { alert('No stock records found for the selected date.'); return; }
+        rows = [['Date','Model','Part Name','Opening Stock','Consumption','Closing Stock']];
+        stockItems.forEach(r => rows.push([selectedDate,r.model,r.part,r.opening,r.consumed,r.closing]));
+        downloadXLSX(rows, filename, 'Date-wise Stock');
       } else if (type === 'dashboard') {
         const consumptions = getUserData('consumption');
         if (!consumptions.length) { alert('No consumption data to export.'); return; }
@@ -728,11 +696,6 @@
           rows.push(['RE-ORDER NEEDED', item.model, item.part, current, 20 - current + 10]);
         });
         downloadXLSX(rows, filename, 'Stock Alerts');
-      } else if (type === 'scanner') {
-        const scanned = document.getElementById('scanResult').innerText.trim();
-        if (!scanned) { alert('No scanned result to export.'); return; }
-        rows = [['Scanned Result'], [scanned.replace('Scanned Tag: ', '')]];
-        downloadXLSX(rows, filename, 'Scanner');
       }
     }
 
@@ -753,7 +716,7 @@
       setUserData('inward', inwardList);
 
       e.target.reset();
-      document.getElementById('inDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('inDate').value = localDateString();
       renderAllTables();
       alert('Inward entry recorded successfully!');
     }
@@ -775,20 +738,9 @@
       setUserData('consumption', consumptionList);
 
       e.target.reset();
-      document.getElementById('conDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('conDate').value = localDateString();
       renderAllTables();
       alert('Consumption entry recorded successfully!');
-    }
-
-    /* PAGE 3: SCANNER */
-    function startScanner() {
-      if (html5QrcodeScanner) html5QrcodeScanner.clear();
-      html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250, facingMode: "environment" });
-      html5QrcodeScanner.render((text) => {
-        document.getElementById('scanResult').innerText = `Scanned Tag: ${text}`;
-        document.getElementById('inPart').value = text;
-        document.getElementById('conPart').value = text;
-      });
     }
 
     /* PAGE 5: INVOICES */
@@ -1192,13 +1144,13 @@
     function downloadExcelTemplate(type) {
       const rows = [BULK_HEADERS[type]];
       if (type === 'inward') {
-        rows.push([new Date().toISOString().split('T')[0], 'MODEL-001', 'PART NAME', 10, 'Person Name', 'Warehouse']);
+        rows.push([localDateString(), 'MODEL-001', 'PART NAME', 10, 'Person Name', 'Warehouse']);
         downloadXLSX(rows, 'Inventory_Management_Inward_Template.xlsx', 'Inward Template');
       } else if (type === 'consumption') {
-        rows.push([new Date().toISOString().split('T')[0], 'OBJ-001', 'MODEL-001', 'PART NAME', 1, 'Person Name']);
+        rows.push([localDateString(), 'OBJ-001', 'MODEL-001', 'PART NAME', 1, 'Person Name']);
         downloadXLSX(rows, 'Inventory_Management_Consumption_Template.xlsx', 'Consumption Template');
       } else {
-        rows.push([new Date().toISOString().split('T')[0], 'INV-2026-001', 'Vendor Name', 'MODEL-001', 'PART NAME', 10, 'Warehouse']);
+        rows.push([localDateString(), 'INV-2026-001', 'Vendor Name', 'MODEL-001', 'PART NAME', 10, 'Warehouse']);
         downloadXLSX(rows, 'Inventory_Management_Invoice_Template.xlsx', 'Invoice Template');
       }
     }
@@ -1241,46 +1193,85 @@
       renderStockTable();
     }
 
-    /* PAGE 4: STOCK */
-    function renderStockTable() {
+    /* DATE-WISE STOCK: prior closing automatically carries forward */
+    function localDateString(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function calculateStockForDate(selectedDate) {
       const inwards = getUserData('inward');
       const consumptions = getUserData('consumption');
+      const keys = new Map();
 
-      const stockMap = {};
+      function addRecord(record, type) {
+        const model = String(record.model || '').trim();
+        const part = String(record.part || '').trim();
+        const key = `${model.toLowerCase()}__${part.toLowerCase()}`;
+        if (!keys.has(key)) keys.set(key, { model, part, inwards: [], consumptions: [] });
+        keys.get(key)[type].push(record);
+      }
 
-      inwards.forEach(i => {
-        const key = `${i.model.toLowerCase()}__${i.part.toLowerCase()}`;
-        if (!stockMap[key]) stockMap[key] = { model: i.model, part: i.part, inward: 0, consumed: 0 };
-        stockMap[key].inward += i.qty;
+      inwards.forEach(record => addRecord(record, 'inwards'));
+      consumptions.forEach(record => addRecord(record, 'consumptions'));
+
+      const result = [];
+      keys.forEach(item => {
+        const dates = [...new Set([
+          ...item.inwards.map(x => x.date),
+          ...item.consumptions.map(x => x.date),
+          selectedDate
+        ].filter(date => date && date <= selectedDate))].sort();
+        if (!dates.length) return;
+
+        let carriedOpening = 0;
+        let selectedDay = null;
+        dates.forEach(date => {
+          const opening = carriedOpening;
+          const inward = item.inwards
+            .filter(x => x.date === date)
+            .reduce((sum, x) => sum + (Number(x.qty) || 0), 0);
+          const consumed = item.consumptions
+            .filter(x => x.date === date)
+            .reduce((sum, x) => sum + (Number(x.qty) || 0), 0);
+          const closing = Math.max(0, opening + inward - consumed);
+          if (date === selectedDate) selectedDay = { opening, inward, consumed, closing };
+          carriedOpening = closing;
+        });
+
+        if (selectedDay) result.push({
+          model: item.model, part: item.part, ...selectedDay
+        });
       });
 
-      consumptions.forEach(c => {
-        const key = `${c.model.toLowerCase()}__${c.part.toLowerCase()}`;
-        if (!stockMap[key]) stockMap[key] = { model: c.model, part: c.part, inward: 0, consumed: 0 };
-        stockMap[key].consumed += c.qty;
-      });
+      return result.sort((a,b) =>
+        a.model.localeCompare(b.model) || a.part.localeCompare(b.part)
+      );
+    }
 
-      const rows = Object.values(stockMap).map(item => {
-        const currentStock = item.inward - item.consumed;
-        
-        return `
-          <tr>
-            <td>${item.model}</td>
-            <td><strong>${item.part}</strong></td>
-            <td>${item.inward}</td>
-            <td>${item.consumed}</td>
-            <td><strong style="color: ${currentStock < 20 ? 'var(--danger)' : 'var(--accent)'}">${currentStock}</strong></td>
-          </tr>
-        `;
-      });
-
-      document.getElementById('stockTableBody').innerHTML = rows.length ? rows.join('') : `<tr><td colspan="5" style="text-align:center;">No stock records found.</td></tr>`;
+    function renderStockTable() {
+      const dateInput = document.getElementById('stockDate');
+      if (!dateInput) return;
+      if (!dateInput.value) dateInput.value = localDateString();
+      const items = calculateStockForDate(dateInput.value);
+      const body = document.getElementById('stockTableBody');
+      body.innerHTML = items.length ? items.map(item => `
+        <tr>
+          <td>${escapeHtml(item.model)}</td>
+          <td><strong>${escapeHtml(item.part)}</strong></td>
+          <td>${item.opening}</td>
+          <td style="color:var(--danger)">-${item.consumed}</td>
+          <td><strong style="color:${item.closing < 20 ? 'var(--danger)' : 'var(--accent)'}">${item.closing}</strong></td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" style="text-align:center;">No stock records found for this date.</td></tr>`;
     }
 
     /* PAGE 7: DASHBOARD */
     function renderDashboard() {
       const consumptions = getUserData('consumption');
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = localDateString();
 
       let todayQty = 0, totalQty = 0;
       const dailyMap = {};
@@ -1543,8 +1534,8 @@
       document.getElementById('appView').style.display = 'block';
       renderAllTables();
       loadNotesSheet();
-      const today = new Date().toISOString().split('T')[0];
-      ['inDate', 'conDate', 'invDate'].forEach(id => {
+      const today = localDateString();
+      ['inDate', 'conDate', 'invDate', 'stockDate'].forEach(id => {
         const el = document.getElementById(id);
         if (el && !el.value) el.value = today;
       });
