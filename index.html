@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventory</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --bg-color: #C4C4C0;
@@ -159,6 +160,23 @@
     }
     .notepad-footnote { margin-top:10px; color:#666666; font-size:.85rem; line-height:1.5; }
 
+
+    /* QR AND BARCODE SCANNER */
+    .scanner-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:18px;margin-top:16px}
+    .scanner-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;min-width:0}
+    .scanner-actions{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+    .scanner-actions .btn{width:auto}
+    #inventoryReader{width:100%;max-width:620px;margin:12px auto;overflow:hidden;border-radius:10px}
+    #inventoryReader video{object-fit:cover}
+    .scanner-result{background:#f8fafc;border:1px solid #dbeafe;border-radius:10px;padding:16px;min-height:90px;overflow-wrap:anywhere;font-size:1.1rem;font-weight:700}
+    .scanner-result small{display:block;font-size:.8rem;color:#64748b;font-weight:400;margin-bottom:7px}
+    .scanner-status{margin:8px 0;color:#64748b;font-size:.9rem}
+    .scanner-table-wrap{overflow-x:auto;margin-top:12px}
+    .scanner-table{width:100%;border-collapse:collapse;min-width:520px}
+    .scanner-table th,.scanner-table td{padding:9px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:.9rem}
+    .scanner-table th{background:#f8fafc}
+    @media(max-width:800px){.scanner-grid{grid-template-columns:1fr}}
+
   </style>
 </head>
 <body>
@@ -179,6 +197,7 @@
       <button class="tab-btn" onclick="switchPage('page7', this)">Page 5: Dashboard</button>
       <button class="tab-btn" onclick="switchPage('page8', this)">Page 6: Alerts 🚨</button>
       <button class="tab-btn" onclick="switchPage('page10', this)">Inventory Chatbot</button>
+      <button class="tab-btn" onclick="switchPage('page11', this)">QR / Barcode Scanner</button>
       <button class="tab-btn" onclick="switchPage('page9', this)">Notes</button>
     </nav>
 
@@ -406,6 +425,33 @@
         <div class="chat-wrap">
           <div id="inventoryChatLog"><div class="chat-msg bot">Hello! I can help with your inventory. Ask me about stock, inward, consumption or a part name.</div></div>
           <div class="chat-entry"><input autocomplete="off" spellcheck="false" id="inventoryChatInput" type="text" placeholder="Ask an inventory question..." onkeydown="if(event.key==='Enter')sendInventoryChat()"><button class="btn" onclick="sendInventoryChat()">Send</button></div>
+        </div>
+      </div>
+
+      <!-- PAGE 11: QR AND BARCODE SCANNER -->
+      <div id="page11" class="page">
+        <div class="section-header"><h2>QR Code & Barcode Scanner</h2></div>
+        <p class="notes-help">Scan QR codes and barcodes using your device camera, or upload an image containing a code. The exact scanned value will appear below.</p>
+        <div class="scanner-grid">
+          <div class="scanner-card">
+            <h3>Camera Scanner</h3>
+            <div class="form-group" style="max-width:300px;margin-top:12px"><label for="scannerMode">Scan Type</label><select id="scannerMode" onchange="restartScannerForMode()"><option value="both">QR Code + Barcode</option><option value="qr">QR Code Only</option><option value="barcode">Barcode Only</option></select></div>
+            <div class="scanner-actions"><button type="button" class="btn" onclick="startInventoryScanner()">Start Camera</button><button type="button" class="btn btn-secondary" onclick="stopInventoryScanner()">Stop Camera</button></div>
+            <div id="inventoryReader"></div>
+            <div class="scanner-status" id="scannerStatus" role="status">Camera is stopped. Press Start Camera to begin.</div>
+          </div>
+          <div class="scanner-card">
+            <h3>Scan from Image</h3>
+            <p class="notes-help" style="margin:8px 0">Choose a clear photo or screenshot of a QR code or barcode.</p>
+            <input type="file" id="scanImageFile" accept="image/*" onchange="scanCodeFromImage(event)" style="width:100%;margin:10px 0">
+            <h3 style="margin:18px 0 10px">Latest Scan Result</h3>
+            <div class="scanner-result"><small>Exact code / serial number</small><span id="latestScanValue">No code scanned yet.</span></div>
+            <div class="scanner-actions"><button type="button" class="btn" onclick="copyLatestScan()">Copy Result</button><button type="button" class="btn btn-secondary" onclick="clearLatestScan()">Clear Result</button></div>
+          </div>
+        </div>
+        <div class="scanner-card" style="margin-top:18px">
+          <div class="section-header"><h3>Scan History</h3><div class="scanner-actions"><button type="button" class="btn btn-excel" onclick="exportScanHistory()">Export to Excel</button><button type="button" class="btn-del-all" onclick="clearScanHistory()">Clear History</button></div></div>
+          <div class="scanner-table-wrap"><table class="scanner-table"><thead><tr><th>S.No.</th><th>Scanned Value</th><th>Type</th><th>Date & Time</th><th>Action</th></tr></thead><tbody id="scanHistoryBody"><tr><td colspan="5">No scan history yet.</td></tr></tbody></table></div>
         </div>
       </div>
 
@@ -1582,7 +1628,7 @@
     async function pasteNotesClipboard(){try{const value=await navigator.clipboard.readText();pasteNotesText(value,selectedNotesCell.r,selectedNotesCell.c);}catch(e){alert('Clipboard access is blocked. Click a cell and press Ctrl+V instead.');}}
     function moveNotesCell(row,col,key){let r=row,c=col;if(key==='ArrowUp')r=Math.max(0,row-1);if(key==='ArrowDown'||key==='Enter')r=row+1;if(key==='ArrowLeft')c=Math.max(0,col-1);if(key==='ArrowRight'||key==='Tab')c=col+1;if(r>=notesGrid.length||c>=notesGrid[0].length)ensureNotesSize(r+1,c+1);renderNotesSheet();focusNotesCell(r,c,true);}
     function saveNotesSheet(){notesStorageSave();}
-    function switchPage(pageId,btnElement){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(pageId).classList.add('active');if(btnElement)btnElement.classList.add('active');if(pageId==='page4')renderStockTable();if(pageId==='page7')renderDashboard();if(pageId==='page8')renderAlerts();if(pageId==='page9')loadNotesSheet();}
+    function switchPage(pageId,btnElement){if(pageId!=='page11')stopInventoryScanner();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));const target=document.getElementById(pageId);if(target)target.classList.add('active');if(btnElement)btnElement.classList.add('active');if(pageId==='page4')renderStockTable();if(pageId==='page7')renderDashboard();if(pageId==='page8')renderAlerts();if(pageId==='page9')loadNotesSheet();if(pageId==='page11')renderScanHistory();}
 
 
     /* ============================================================
@@ -1684,6 +1730,72 @@
       if (area) area.addEventListener('input', saveNotepad);
     });
 
+  
+    /* QR / BARCODE SCANNER */
+    let inventoryQrScanner = null;
+    let inventoryScannerRunning = false;
+    let lastScanValue = '';
+    const scanHistoryKey = () => `inventory_management_${currentUser || 'local'}_scan_history_v1`;
+
+    function getScannerFormats(){
+      if(typeof Html5QrcodeSupportedFormats==='undefined') return undefined;
+      const F=Html5QrcodeSupportedFormats;
+      const mode=document.getElementById('scannerMode')?.value || 'both';
+      const qr=[F.QR_CODE];
+      const bars=[F.CODE_128,F.CODE_39,F.CODE_93,F.CODABAR,F.EAN_13,F.EAN_8,F.ITF,F.UPC_A,F.UPC_E,F.UPC_EAN_EXTENSION].filter(v=>v!==undefined);
+      return mode==='qr'?qr:(mode==='barcode'?bars:[...qr,...bars]);
+    }
+    function setScannerStatus(message){const el=document.getElementById('scannerStatus');if(el)el.textContent=message;}
+    async function startInventoryScanner(){
+      if(inventoryScannerRunning)return;
+      if(typeof Html5Qrcode==='undefined'){setScannerStatus('Scanner library did not load. Check your internet connection and refresh.');return;}
+      try{
+        if(!inventoryQrScanner)inventoryQrScanner=new Html5Qrcode('inventoryReader',{formatsToSupport:getScannerFormats(),verbose:false});
+        else { try { await inventoryQrScanner.clear(); } catch(e){} inventoryQrScanner=new Html5Qrcode('inventoryReader',{formatsToSupport:getScannerFormats(),verbose:false}); }
+        setScannerStatus('Starting camera... Allow camera permission if asked.');
+        await inventoryQrScanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:180},aspectRatio:1.5},(decodedText,decodedResult)=>{
+          const format=decodedResult?.result?.format?.formatName || 'QR / Barcode';
+          recordSuccessfulScan(decodedText,format);
+        },()=>{});
+        inventoryScannerRunning=true;setScannerStatus('Camera is running. Point it at a QR code or barcode.');
+      }catch(error){inventoryScannerRunning=false;setScannerStatus('Unable to start camera: '+(error?.message||error)+'. Use HTTPS and allow camera permission.');}
+    }
+    async function stopInventoryScanner(){
+      if(inventoryQrScanner && inventoryScannerRunning){try{await inventoryQrScanner.stop();}catch(e){}inventoryScannerRunning=false;setScannerStatus('Camera stopped.');}
+    }
+    async function restartScannerForMode(){if(inventoryScannerRunning){await stopInventoryScanner();await startInventoryScanner();}}
+    async function scanCodeFromImage(event){
+      const file=event?.target?.files?.[0];if(!file)return;
+      if(typeof Html5Qrcode==='undefined'){setScannerStatus('Scanner library did not load.');return;}
+      try{
+        if(inventoryScannerRunning)await stopInventoryScanner();
+        if(!inventoryQrScanner)inventoryQrScanner=new Html5Qrcode('inventoryReader',{formatsToSupport:getScannerFormats(),verbose:false});
+        setScannerStatus('Scanning selected image...');
+        const decoded=await inventoryQrScanner.scanFile(file,true);
+        recordSuccessfulScan(decoded,'Image scan');setScannerStatus('Code found in uploaded image.');
+      }catch(error){setScannerStatus('No readable QR code or barcode found in this image. Try a clearer image.');}
+      finally{event.target.value='';}
+    }
+    function getScanHistory(){try{return JSON.parse(localStorage.getItem(scanHistoryKey())||'[]');}catch(e){return [];}}
+    function recordSuccessfulScan(value,type){
+      const exact=String(value??'');if(!exact)return;lastScanValue=exact;
+      const output=document.getElementById('latestScanValue');if(output)output.textContent=exact;
+      const history=getScanHistory();history.unshift({value:exact,type:type||'QR / Barcode',time:new Date().toLocaleString()});
+      try{localStorage.setItem(scanHistoryKey(),JSON.stringify(history.slice(0,1000)));}catch(e){setScannerStatus('Scan captured, but browser storage is full. Export and clear old history.');}
+      renderScanHistory();
+    }
+    async function copyLatestScan(){if(!lastScanValue){alert('No scan result to copy.');return;}try{await navigator.clipboard.writeText(lastScanValue);alert('Scan result copied.');}catch(e){const t=document.createElement('textarea');t.value=lastScanValue;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();alert('Scan result copied.');}}
+    function clearLatestScan(){lastScanValue='';const el=document.getElementById('latestScanValue');if(el)el.textContent='No code scanned yet.';}
+    function renderScanHistory(){
+      const body=document.getElementById('scanHistoryBody');if(!body)return;const data=getScanHistory();
+      if(!data.length){body.innerHTML='<tr><td colspan="5">No scan history yet.</td></tr>';return;}
+      body.innerHTML=data.map((item,index)=>`<tr><td>${index+1}</td><td style="overflow-wrap:anywhere">${escapeHtml(item.value)}</td><td>${escapeHtml(item.type)}</td><td>${escapeHtml(item.time)}</td><td><button type="button" class="btn-del" onclick="deleteScanHistoryItem(${index})">Delete</button></td></tr>`).join('');
+    }
+    function deleteScanHistoryItem(index){const data=getScanHistory();data.splice(index,1);localStorage.setItem(scanHistoryKey(),JSON.stringify(data));renderScanHistory();}
+    function clearScanHistory(){if(!getScanHistory().length){alert('Scan history is already empty.');return;}if(!confirm('Delete all scan history?'))return;localStorage.removeItem(scanHistoryKey());renderScanHistory();}
+    function exportScanHistory(){const data=getScanHistory();if(!data.length){alert('No scan history to export.');return;}const rows=[['S.No.','Scanned Value','Type','Date & Time'],...data.map((x,i)=>[i+1,x.value,x.type,x.time])];downloadXLSX(rows,'QR_Barcode_Scan_History.xlsx','Scan History');}
+    document.addEventListener('DOMContentLoaded',()=>{renderScanHistory();});
+
   </script>
 </body>
-</html>    
+</html>   
