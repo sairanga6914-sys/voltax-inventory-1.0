@@ -6,6 +6,8 @@
   <title>Inventory</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     :root {
       --bg-color: #C4C4C0;
@@ -177,6 +179,18 @@
     .scanner-table th{background:#f8fafc}
     @media(max-width:800px){.scanner-grid{grid-template-columns:1fr}}
 
+
+    .sheet-entry-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;margin:18px 0;box-shadow:0 4px 10px rgba(0,0,0,.04)}
+    .sheet-entry-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+    .sheet-entry-head h3{margin:0}.sheet-entry-help{color:var(--text-muted);font-size:.88rem;margin:5px 0 12px}
+    .sheet-entry-wrap{overflow-x:auto;border:1px solid #e5e7eb;border-radius:8px}
+    .sheet-entry-table{width:100%;min-width:850px;border-collapse:collapse;background:#fff}
+    .sheet-entry-table th,.sheet-entry-table td{border:1px solid #e5e7eb;padding:6px;text-align:left}
+    .sheet-entry-table th{background:#fef3c7;white-space:nowrap;font-size:.86rem}
+    .sheet-entry-table input{width:100%;min-width:100px;padding:9px;border:1px solid #d6d3d1;border-radius:5px;background:#fff}
+    .sheet-entry-table input[type=date]{min-width:135px}.sheet-entry-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .sheet-entry-status{font-size:.9rem;margin-top:9px;color:#166534}
+
   </style>
 </head>
 <body>
@@ -198,6 +212,7 @@
       <button class="tab-btn" onclick="switchPage('page8', this)">Page 6: Alerts 🚨</button>
       <button class="tab-btn" onclick="switchPage('page10', this)">Inventory Chatbot</button>
       <button class="tab-btn" onclick="switchPage('page11', this)">QR / Barcode Scanner</button>
+      <button class="tab-btn" onclick="switchPage('page12', this)">QR / Barcode Generator</button>
       <button class="tab-btn" onclick="switchPage('page9', this)">Notes</button>
     </nav>
 
@@ -220,6 +235,14 @@
           </form>
         </div>
 
+
+
+        <div class="sheet-entry-card" id="inwardSheetCard">
+          <div class="sheet-entry-head"><h3>Inward Spreadsheet Entry</h3><strong>Excel-style entry</strong></div>
+          <p class="sheet-entry-help">Enter rows or paste a copied Excel range (Ctrl+V) into the sheet. Saving adds every valid row to Inward History and increases stock, just like the normal inward form.</p>
+          <div class="sheet-entry-wrap"><table class="sheet-entry-table"><thead><tr><th>Date</th><th>Model</th><th>Part Name</th><th>Qty</th><th>Received Person Name</th><th>Received Location</th><th>Action</th></tr></thead><tbody id="inwardSheetBody"></tbody></table></div>
+          <div class="sheet-entry-actions"><button type="button" class="btn btn-secondary" onclick="addSheetRow('inward')">+ Add Row</button><button type="button" class="btn" onclick="saveSheetRows('inward')">Save Inward Rows</button><button type="button" class="btn btn-secondary" onclick="clearSheetRows('inward')">Clear Sheet</button></div><div id="inwardSheetStatus" class="sheet-entry-status" role="status"></div>
+        </div>
 
         <div class="bulk-card">
           <h3>Bulk Inward Upload</h3>
@@ -270,6 +293,14 @@
           </form>
         </div>
 
+
+
+        <div class="sheet-entry-card" id="consumptionSheetCard">
+          <div class="sheet-entry-head"><h3>Consumption Spreadsheet Entry</h3><strong>Excel-style entry</strong></div>
+          <p class="sheet-entry-help">Enter rows or paste a copied Excel range (Ctrl+V) into the sheet. Saving adds every valid row to Consumption History and deducts the quantity from stock, just like the normal consumption form.</p>
+          <div class="sheet-entry-wrap"><table class="sheet-entry-table"><thead><tr><th>Date</th><th>Object Code</th><th>Model</th><th>Part Name</th><th>Qty Consumed</th><th>Person</th><th>Action</th></tr></thead><tbody id="consumptionSheetBody"></tbody></table></div>
+          <div class="sheet-entry-actions"><button type="button" class="btn btn-secondary" onclick="addSheetRow('consumption')">+ Add Row</button><button type="button" class="btn" onclick="saveSheetRows('consumption')">Save Consumption Rows</button><button type="button" class="btn btn-secondary" onclick="clearSheetRows('consumption')">Clear Sheet</button></div><div id="consumptionSheetStatus" class="sheet-entry-status" role="status"></div>
+        </div>
 
         <div class="bulk-card">
           <h3>Bulk Consumption Upload</h3>
@@ -345,6 +376,14 @@
           </form>
         </div>
 
+
+
+        <div class="sheet-entry-card" id="invoiceSheetCard">
+          <div class="sheet-entry-head"><h3>Invoice Spreadsheet Entry</h3><strong>Excel-style entry</strong></div>
+          <p class="sheet-entry-help">Enter rows or paste a copied Excel range (Ctrl+V) into the sheet. Saving adds each row to Invoice Logs and automatically creates the matching Inward entry to increase stock.</p>
+          <div class="sheet-entry-wrap"><table class="sheet-entry-table"><thead><tr><th>Date</th><th>Invoice Number</th><th>Vendor</th><th>Model</th><th>Part Name</th><th>Qty</th><th>Location Received</th><th>Action</th></tr></thead><tbody id="invoicesSheetBody"></tbody></table></div>
+          <div class="sheet-entry-actions"><button type="button" class="btn btn-secondary" onclick="addSheetRow('invoices')">+ Add Row</button><button type="button" class="btn" onclick="saveSheetRows('invoices')">Save Invoice Rows</button><button type="button" class="btn btn-secondary" onclick="clearSheetRows('invoices')">Clear Sheet</button></div><div id="invoicesSheetStatus" class="sheet-entry-status" role="status"></div>
+        </div>
 
         <div class="bulk-card">
           <h3>Bulk Invoice Upload</h3>
@@ -452,6 +491,23 @@
         <div class="scanner-card" style="margin-top:18px">
           <div class="section-header"><h3>Scan History</h3><div class="scanner-actions"><button type="button" class="btn btn-excel" onclick="exportScanHistory()">Export to Excel</button><button type="button" class="btn-del-all" onclick="clearScanHistory()">Clear History</button></div></div>
           <div class="scanner-table-wrap"><table class="scanner-table"><thead><tr><th>S.No.</th><th>Scanned Value</th><th>Type</th><th>Date & Time</th><th>Action</th></tr></thead><tbody id="scanHistoryBody"><tr><td colspan="5">No scan history yet.</td></tr></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- PAGE 12: QR AND BARCODE GENERATOR -->
+      <div id="page12" class="page">
+        <div class="section-header"><h2>QR Code & Barcode Generator</h2></div>
+        <p class="notes-help">Create a QR code or barcode for a part name, vehicle model, serial number, or any text. You can download the generated code as an image.</p>
+        <div class="scanner-card" style="max-width:760px;margin-top:16px">
+          <div class="form-group"><label for="generatorType">Code Type</label><select id="generatorType" onchange="generateInventoryCode()"><option value="qr">QR Code</option><option value="barcode">Barcode (CODE128)</option></select></div>
+          <div class="form-group"><label for="generatorText">Enter Text / Part Name / Serial Number</label><input id="generatorText" type="text" placeholder="Example: HEAD COVER SNAP" oninput="generateInventoryCode()" autocomplete="off"></div>
+          <div id="barcodeOptions" class="form-group" style="display:none"><label for="barcodeFormat">Barcode Format</label><select id="barcodeFormat" onchange="generateInventoryCode()"><option value="CODE128">CODE128 (recommended)</option><option value="CODE39">CODE39</option><option value="EAN13">EAN13</option><option value="UPC">UPC</option></select></div>
+          <div class="scanner-card" style="background:#fff;text-align:center;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin-top:14px">
+            <div id="generatedCode" aria-live="polite"><span style="color:#78716c">Your code will appear here.</span></div>
+            <div id="generatedCodeLabel" style="font-weight:600;overflow-wrap:anywhere"></div>
+          </div>
+          <div class="scanner-actions" style="margin-top:16px"><button type="button" class="btn" onclick="downloadGeneratedCode()">Download PNG</button><button type="button" class="btn btn-secondary" onclick="clearGeneratedCode()">Clear</button></div>
+          <p id="generatorStatus" class="scanner-status" role="status">Enter text to generate a code.</p>
         </div>
       </div>
 
@@ -620,6 +676,69 @@
       document.getElementById('appView').style.display = 'block';
       renderAllTables();
       loadNotesSheet();
+    }
+
+
+    // QR / barcode generator
+    function generateInventoryCode() {
+      const textValue = (document.getElementById('generatorText')?.value || '').trim();
+      const type = document.getElementById('generatorType')?.value || 'qr';
+      const holder = document.getElementById('generatedCode');
+      const options = document.getElementById('barcodeOptions');
+      const label = document.getElementById('generatedCodeLabel');
+      const status = document.getElementById('generatorStatus');
+      if (!holder) return;
+      holder.innerHTML = '';
+      label.textContent = '';
+      options.style.display = type === 'barcode' ? 'block' : 'none';
+      if (!textValue) { holder.innerHTML = '<span style="color:#78716c">Your code will appear here.</span>'; status.textContent = 'Enter text to generate a code.'; return; }
+      try {
+        if (type === 'qr') {
+          if (typeof QRCode === 'undefined') throw new Error('QR generator library did not load. Check your internet connection.');
+          new QRCode(holder, {text:textValue,width:220,height:220,colorDark:'#111827',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+          status.textContent = 'QR code generated successfully.';
+        } else {
+          if (typeof JsBarcode === 'undefined') throw new Error('Barcode generator library did not load. Check your internet connection.');
+          const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+          holder.appendChild(svg);
+          JsBarcode(svg, textValue, {format:document.getElementById('barcodeFormat').value,lineColor:'#111827',background:'#ffffff',width:2,height:90,displayValue:true,margin:12,fontSize:16});
+          status.textContent = 'Barcode generated successfully.';
+        }
+        label.textContent = textValue;
+      } catch (error) {
+        holder.innerHTML = '<span style="color:#dc2626">Could not generate code.</span>';
+        status.textContent = error.message || 'Invalid input for the selected barcode format.';
+      }
+    }
+    function downloadGeneratedCode() {
+      const holder = document.getElementById('generatedCode');
+      const type = document.getElementById('generatorType').value;
+      const value = (document.getElementById('generatorText').value || '').trim();
+      if (!value) { alert('Please enter text first.'); return; }
+      let sourceCanvas = holder.querySelector('canvas');
+      if (!sourceCanvas) {
+        const svg = holder.querySelector('svg');
+        if (!svg) { alert('Please generate a code first.'); return; }
+        const serializer = new XMLSerializer();
+        const svgText = serializer.serializeToString(svg);
+        const blob = new Blob([svgText], {type:'image/svg+xml;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(img.width, 500); canvas.height = Math.max(img.height, 180);
+          const ctx = canvas.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(img, (canvas.width-img.width)/2, (canvas.height-img.height)/2);
+          canvas.toBlob(b => { const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=(type==='qr'?'qr-code':'barcode')+'.png'; a.click(); URL.revokeObjectURL(a.href); URL.revokeObjectURL(url); }, 'image/png');
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); alert('Could not prepare the barcode image.'); };
+        img.src = url; return;
+      }
+      const a = document.createElement('a'); a.href = sourceCanvas.toDataURL('image/png'); a.download = 'qr-code.png'; a.click();
+    }
+    function clearGeneratedCode() {
+      document.getElementById('generatorText').value = '';
+      generateInventoryCode();
     }
 
     function switchPage(pageId, btnElement) {
@@ -822,6 +941,132 @@
       alert('Invoice recorded & stock inwarded!');
     }
 
+
+
+    /* Spreadsheet-style entry grids. Rows are committed through the same
+       localStorage records used by the standard forms and Excel imports. */
+    const sheetColumns = {
+      inward: [
+        {key:'date',type:'date'}, {key:'model'}, {key:'part'}, {key:'qty',type:'number'},
+        {key:'person'}, {key:'location'}
+      ],
+      consumption: [
+        {key:'date',type:'date'}, {key:'objectCode'}, {key:'model'}, {key:'part'},
+        {key:'qty',type:'number'}, {key:'person'}
+      ],
+      invoices: [
+        {key:'date',type:'date'}, {key:'invNum'}, {key:'vendor'}, {key:'model'},
+        {key:'part'}, {key:'qty',type:'number'}, {key:'location'}
+      ]
+    };
+
+    function addSheetRow(type, values = {}) {
+      const body = document.getElementById(`${type}SheetBody`);
+      if (!body) return;
+      const tr = document.createElement('tr');
+      sheetColumns[type].forEach(col => {
+        const td = document.createElement('td');
+        const input = document.createElement('input');
+        input.type = col.type || 'text';
+        input.dataset.field = col.key;
+        if (col.type === 'number') { input.min = '1'; input.step = '1'; }
+        if (col.key === 'date') input.value = values[col.key] || localDateString();
+        else input.value = values[col.key] ?? '';
+        input.placeholder = col.key === 'qty' ? 'Qty' : col.key.replace(/([A-Z])/g,' $1');
+        td.appendChild(input); tr.appendChild(td);
+      });
+      const action = document.createElement('td');
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn-del';
+      remove.textContent = 'Remove'; remove.onclick = () => tr.remove();
+      action.appendChild(remove); tr.appendChild(action); body.appendChild(tr);
+    }
+
+    function handleSheetPaste(type, event) {
+      const text = event.clipboardData && event.clipboardData.getData('text');
+      if (!text || !/[\t\n]/.test(text)) return;
+      const body = document.getElementById(`${type}SheetBody`);
+      const startInput = event.target.closest('input[data-field]');
+      if (!body || !startInput) return;
+      event.preventDefault();
+      const startRow = [...body.querySelectorAll('tr')].indexOf(startInput.closest('tr'));
+      const startCol = sheetColumns[type].findIndex(col => col.key === startInput.dataset.field);
+      const matrix = text.replace(/\r/g,'').split('\n').filter((line,i,arr) => line.length || i < arr.length-1).map(line => line.split('\t'));
+      matrix.forEach((cells,rowOffset) => {
+        const rowIndex = startRow + rowOffset;
+        while (body.querySelectorAll('tr').length <= rowIndex) addSheetRow(type);
+        const targetRow = body.querySelectorAll('tr')[rowIndex];
+        cells.forEach((value,colOffset) => {
+          const colIndex = startCol + colOffset;
+          const col = sheetColumns[type][colIndex];
+          if (!col) return;
+          const input = targetRow.querySelector(`input[data-field="${col.key}"]`);
+          if (input) input.value = value.trim();
+        });
+      });
+      const status = document.getElementById(`${type}SheetStatus`);
+      if (status) status.textContent = 'Excel cells pasted into the sheet. Review the rows and click Save.';
+    }
+
+    function clearSheetRows(type) {
+      const body = document.getElementById(`${type}SheetBody`);
+      if (body) body.innerHTML = '';
+      const status = document.getElementById(`${type}SheetStatus`);
+      if (status) status.textContent = 'Sheet cleared. No records were changed.';
+      addSheetRow(type);
+    }
+
+    function saveSheetRows(type) {
+      const body = document.getElementById(`${type}SheetBody`);
+      const status = document.getElementById(`${type}SheetStatus`);
+      if (!body) return;
+      const rows = [...body.querySelectorAll('tr')].map(tr => {
+        const row = {};
+        tr.querySelectorAll('input[data-field]').forEach(input => row[input.dataset.field] = input.value.trim());
+        return row;
+      }).filter(row => Object.values(row).some(value => value !== ''));
+      const required = type === 'inward' ? ['date','model','part','qty','person','location']
+        : type === 'consumption' ? ['date','objectCode','model','part','qty','person']
+        : ['date','invNum','vendor','model','part','qty'];
+      const invalid = [];
+      rows.forEach((row,index) => {
+        if (required.some(key => !row[key]) || !Number.isFinite(Number(row.qty)) || Number(row.qty) <= 0 || !Number.isInteger(Number(row.qty))) invalid.push(index+1);
+      });
+      if (!rows.length) { status.textContent = 'Enter at least one row before saving.'; return; }
+      if (invalid.length) { status.textContent = `Please complete required fields and enter a positive whole quantity in row(s): ${invalid.join(', ')}.`; return; }
+      if (!confirm(`Save ${rows.length} ${type === 'invoices' ? 'invoice' : type} row(s)? These will update your inventory records.`)) return;
+
+      if (type === 'inward') {
+        const data = getUserData('inward');
+        rows.forEach(r => data.push({date:r.date,model:r.model,part:r.part,qty:Number(r.qty),person:r.person,location:r.location}));
+        setUserData('inward',data);
+      } else if (type === 'consumption') {
+        const data = getUserData('consumption');
+        rows.forEach(r => data.push({date:r.date,objectCode:r.objectCode,model:r.model,part:r.part,qty:Number(r.qty),person:r.person}));
+        setUserData('consumption',data);
+      } else {
+        const invoices = getUserData('invoices');
+        const inwards = getUserData('inward');
+        rows.forEach(r => {
+          const invoice = {date:r.date,invNum:r.invNum,vendor:r.vendor,model:r.model,part:r.part,qty:Number(r.qty),location:r.location || 'Warehouse'};
+          invoices.push(invoice);
+          inwards.push({date:invoice.date,model:invoice.model,part:invoice.part,qty:invoice.qty,person:`Invoice: ${invoice.vendor}`,location:invoice.location});
+        });
+        setUserData('invoices',invoices); setUserData('inward',inwards);
+      }
+      renderAllTables();
+      if (typeof renderDashboard === 'function') renderDashboard();
+      if (typeof renderAlerts === 'function') renderAlerts();
+      status.textContent = `Successfully saved ${rows.length} row(s). Records and stock have been updated.`;
+      body.innerHTML = ''; addSheetRow(type);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      ['inward','consumption','invoices'].forEach(type => {
+        const body = document.getElementById(`${type}SheetBody`);
+        if (body && !body.children.length) addSheetRow(type);
+        if (body) body.addEventListener('paste', event => handleSheetPaste(type, event));
+      });
+    });
 
     /* ============================================================
        VERSION 2.0 - BULK EXCEL UPLOADS
@@ -1798,4 +2043,4 @@
 
   </script>
 </body>
-</html>   
+</html>    
